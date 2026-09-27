@@ -58,44 +58,31 @@ The MXfold2 MCP provides RNA secondary structure prediction capabilities through
 - Python 3.7+ (for MXfold2 compatibility)
 - Git (for cloning repositories)
 
-### Create Environments
+### Quick Setup
 
-This project uses a dual environment setup to handle version compatibility:
+The easiest way to set up the environment is using the provided setup script:
 
 ```bash
-# Navigate to the MCP directory
-cd /home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp
-
-# Determine package manager (prefer mamba over conda)
-if command -v mamba &> /dev/null; then
-    PKG_MGR="mamba"
-else
-    PKG_MGR="conda"
-fi
-echo "Using package manager: $PKG_MGR"
-
-# Create main MCP environment (Python 3.10)
-$PKG_MGR create -p ./env python=3.10 pip -y
-$PKG_MGR run -p ./env pip install loguru click pandas numpy tqdm
-$PKG_MGR run -p ./env pip install --force-reinstall --no-cache-dir fastmcp
-
-# Create legacy environment for MXfold2 (Python 3.7)
-$PKG_MGR create -p ./env_py37 python=3.7 -y
-$PKG_MGR run -p ./env_py37 pip install torch==1.9.0 torchvision==0.10.0 numpy==1.21.0 tqdm pybind11
-
-# Install MXfold2 in legacy environment
-$PKG_MGR activate ./env_py37
-pip install -e repo/mxfold2
+cd mxfold2_mcp
+bash quick_setup.sh
 ```
 
-### Verify Installation
+This will automatically create both the MCP environment (Python 3.10) and the legacy MXfold2 environment (Python 3.7).
+
+### Manual Installation (Alternative)
+
+If you prefer manual installation:
 
 ```bash
-# Test main environment
-$PKG_MGR run -p ./env python -c "import fastmcp; print('FastMCP available')"
+# Create main MCP environment
+mamba create -p ./env python=3.10 pip -y
+mamba run -p ./env pip install loguru click pandas numpy tqdm
+mamba run -p ./env pip install --force-reinstall --no-cache-dir fastmcp
 
-# Test legacy environment
-$PKG_MGR run -p ./env_py37 python -c "import torch, mxfold2; print('MXfold2 available')"
+# Create legacy MXfold2 environment
+mamba create -p ./env_py37 python=3.7 -y
+mamba run -p ./env_py37 pip install torch==1.9.0 torchvision==0.10.0 numpy==1.21.0 tqdm pybind11
+mamba activate ./env_py37 && pip install -e repo/mxfold2
 ```
 
 ---
