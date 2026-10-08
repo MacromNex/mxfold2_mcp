@@ -100,6 +100,62 @@ def list_jobs(status: Optional[str] = None) -> dict:
 # Synchronous Tools (for fast operations < 10 min)
 # ==============================================================================
 
+def _run_script_sync(script_name: str, args: dict, timeout: int = 1800) -> dict:
+    """Run a scripts/ CLI inside the legacy mxfold2 env and return its result.
+
+    The MCP server runs in ./env (Python 3.10), which has no mxfold2; the
+    scripts require ./env_py37. Importing them in-process therefore always
+    returned "MXfold2 not available" (BUG-Q). Running them as a subprocess with
+    the same interpreter the async jobs use keeps a single execution contract.
+    """
+    import json as _json
+    import subprocess as _subprocess
+    import tempfile as _tempfile
+
+    interpreter = job_manager._resolve_interpreter()
+    script_path = SCRIPTS_DIR / script_name
+    output_path = args.get("output")
+    if not output_path:
+        output_path = str(Path(_tempfile.mkdtemp(prefix="mxfold2_sync_")) / "output.json")
+        args = {**args, "output": output_path}
+
+    cmd = [interpreter, str(script_path)]
+    for key, value in args.items():
+        if value is None:
+            continue
+        if isinstance(value, bool):
+            if value:
+                cmd.append(f"--{key}")
+        else:
+            cmd.extend([f"--{key}", str(value)])
+
+    try:
+        proc = _subprocess.run(cmd, capture_output=True, text=True, cwd=str(MCP_ROOT), timeout=timeout)
+    except _subprocess.TimeoutExpired:
+        return {"status": "error", "error": f"{script_name} timed out after {timeout}s"}
+
+    if proc.returncode != 0:
+        combined = proc.stdout + proc.stderr
+        if args.get("input") and "not found" in combined.lower():
+            return {"status": "error", "error": f"File not found: {args['input']}"}
+        lines = combined.strip().splitlines()
+        detail = lines[-1] if lines else f"{script_name} exited with code {proc.returncode}"
+        return {"status": "error", "error": detail, "exit_code": proc.returncode}
+
+    result_path = Path(str(output_path))
+    if result_path.exists() and result_path.suffix == ".json":
+        try:
+            return {"status": "success", **_json.loads(result_path.read_text())}
+        except _json.JSONDecodeError as e:
+            return {"status": "error", "error": f"invalid JSON output: {e}"}
+    return {
+        "status": "success",
+        "output_file": str(result_path) if result_path.exists() else None,
+        "message": "script completed; see output_file (non-JSON artifact)",
+    }
+
+
+
 @mcp.tool()
 def predict_rna_structure(
     input_file: str,
@@ -126,28 +182,13 @@ def predict_rna_structure(
     Example:
         predict_rna_structure("examples/data/sample_rna.fa", model="Turner")
     """
-    # Import the script's main function
-    try:
-        from rna_structure_prediction import run_rna_structure_prediction
-    except ImportError:
-        return {"status": "error", "error": "Failed to import RNA structure prediction script"}
-
-    try:
-        result = run_rna_structure_prediction(
-            input_file=input_file,
-            output_file=output_file,
-            model=model,
-            gpu=gpu,
-            verbose=verbose
-        )
-        return {"status": "success", **result}
-    except FileNotFoundError as e:
-        return {"status": "error", "error": f"File not found: {e}"}
-    except ValueError as e:
-        return {"status": "error", "error": f"Invalid input: {e}"}
-    except Exception as e:
-        logger.error(f"RNA structure prediction failed: {e}")
-        return {"status": "error", "error": str(e)}
+    return _run_script_sync("rna_structure_prediction.py", {
+        "input": input_file,
+        "model": model,
+        "output": output_file,
+        "gpu": gpu,
+        "verbose": verbose,
+    })
 
 @mcp.tool()
 def analyze_thermodynamics(
@@ -175,27 +216,13 @@ def analyze_thermodynamics(
     Example:
         analyze_thermodynamics("examples/data/sample_rna.fa", detailed_analysis=True)
     """
-    try:
-        from thermodynamic_analysis import run_thermodynamic_analysis
-    except ImportError:
-        return {"status": "error", "error": "Failed to import thermodynamic analysis script"}
-
-    try:
-        result = run_thermodynamic_analysis(
-            input_file=input_file,
-            output_file=output_file,
-            detailed_analysis=detailed_analysis,
-            gpu=gpu,
-            verbose=verbose
-        )
-        return {"status": "success", **result}
-    except FileNotFoundError as e:
-        return {"status": "error", "error": f"File not found: {e}"}
-    except ValueError as e:
-        return {"status": "error", "error": f"Invalid input: {e}"}
-    except Exception as e:
-        logger.error(f"Thermodynamic analysis failed: {e}")
-        return {"status": "error", "error": str(e)}
+    return _run_script_sync("thermodynamic_analysis.py", {
+        "input": input_file,
+        "output": output_file,
+        "detailed": detailed_analysis,
+        "gpu": gpu,
+        "verbose": verbose,
+    })
 
 @mcp.tool()
 def run_training_demo(
@@ -223,25 +250,13 @@ def run_training_demo(
     Example:
         run_training_demo("results/training_demo", model_type="Mix", epochs=3)
     """
-    try:
-        from model_training_demo import run_model_training_demo
-    except ImportError:
-        return {"status": "error", "error": "Failed to import model training demo script"}
-
-    try:
-        result = run_model_training_demo(
-            output_dir=output_dir,
-            model_type=model_type,
-            epochs=epochs,
-            create_demo_data=create_demo_data,
-            verbose=verbose
-        )
-        return {"status": "success", **result}
-    except ValueError as e:
-        return {"status": "error", "error": f"Invalid input: {e}"}
-    except Exception as e:
-        logger.error(f"Training demo failed: {e}")
-        return {"status": "error", "error": str(e)}
+    return _run_script_sync("model_training_demo.py", {
+        "output": output_dir,
+        "model": model_type,
+        "epochs": epochs,
+        "no-demo-data": (not create_demo_data),
+        "verbose": verbose,
+    })
 
 # ==============================================================================
 # Submit Tools (for long-running operations > 10 min)

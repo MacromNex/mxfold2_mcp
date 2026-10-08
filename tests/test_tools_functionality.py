@@ -19,13 +19,15 @@ def test_sync_tools():
     # Test 1: RNA Structure Prediction
     print("1. Testing RNA Structure Prediction...")
     try:
-        from rna_structure_prediction import run_rna_structure_prediction
+        # Exercise the MCP tool, not the script in-process: the script needs
+        # mxfold2 from env_py37, which the server env does not have (BUG-Q).
+        from server import predict_rna_structure
 
         input_file = mcp_root / "examples" / "data" / "sample_rna.fa"
-        output_file = mcp_root / "results" / "test_prediction.json"
+        output_file = mcp_root / "test_results" / "test_prediction.json"
         output_file.parent.mkdir(exist_ok=True)
 
-        result = run_rna_structure_prediction(
+        result = predict_rna_structure(
             input_file=str(input_file),
             output_file=str(output_file),
             model="Turner",
@@ -51,12 +53,12 @@ def test_sync_tools():
     # Test 2: Thermodynamic Analysis
     print("2. Testing Thermodynamic Analysis...")
     try:
-        from thermodynamic_analysis import run_thermodynamic_analysis
+        from server import analyze_thermodynamics
 
         input_file = mcp_root / "examples" / "data" / "test_short.fa"
-        output_file = mcp_root / "results" / "test_thermo.json"
+        output_file = mcp_root / "test_results" / "test_thermo.json"
 
-        result = run_thermodynamic_analysis(
+        result = analyze_thermodynamics(
             input_file=str(input_file),
             output_file=str(output_file),
             detailed_analysis=True,
