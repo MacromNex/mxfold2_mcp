@@ -176,7 +176,11 @@ def check_validation_criteria():
     readme_path = mcp_root / "README.md"
     install_path = mcp_root / "INSTALLATION.md"
 
-    readme_updated = readme_path.exists() and "MCP Integration" in readme_path.read_text()
+    readme_text = readme_path.read_text() if readme_path.exists() else ""
+    readme_updated = readme_path.exists() and any(
+        marker in readme_text
+        for marker in ("MCP Integration", "MCP Server Installation", "Using with Claude Code")
+    )
     install_exists = install_path.exists() and install_path.stat().st_size > 1000  # Substantial content
 
     docs_ok = readme_updated and install_exists

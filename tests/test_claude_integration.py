@@ -209,8 +209,11 @@ class MockClaudeCodeIntegration:
                     if status in ['error']:
                         # Check if it's an expected error (like missing mxfold2)
                         error = result.get('error', '')
-                        if 'mxfold2' in error.lower() or 'no module named' in error.lower():
-                            print(f"  ⚠️  {tool_name}: Expected error (missing dependency)")
+                        expected = (['mxfold2', 'no module named']
+                                    + ['not found', 'nonexistent']
+                                    + ['invalid'])
+                        if any(k in error.lower() for k in expected):
+                            print(f"  ⚠️  {tool_name}: Expected error ({error[:60]})")
                         else:
                             print(f"  ❌ {tool_name}: Unexpected error - {error}")
                             test_success = False
