@@ -244,11 +244,20 @@ class JobManager:
         return {"status": "success", "jobs": jobs, "total": len(jobs)}
 
     def _save_metadata(self, job_id: str, metadata: Dict):
-        """Save job metadata to disk."""
+        """Save job metadata to disk atomically.
+
+        A plain open(...,'w')+json.dump leaves a window where a concurrent
+        reader sees a truncated file and raises JSONDecodeError. Write to a
+        sibling temp file and os.replace() it (atomic on POSIX).
+        """
         meta_file = self.jobs_dir / job_id / "metadata.json"
         meta_file.parent.mkdir(parents=True, exist_ok=True)
-        with open(meta_file, 'w') as f:
+        tmp_file = meta_file.with_name(meta_file.name + ".tmp")
+        with open(tmp_file, 'w') as f:
             json.dump(metadata, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_file, meta_file)
 
     def _load_metadata(self, job_id: str) -> Optional[Dict]:
         """Load job metadata from disk."""
