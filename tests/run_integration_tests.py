@@ -276,7 +276,9 @@ def main():
     success = runner.run_all_tests()
 
     # Save report
-    reports_dir = mcp_root / "reports"
+    # write into the git-ignored test_results/ so a documented test run does
+    # not dirty tracked reports/ snapshots (BUG-F)
+    reports_dir = mcp_root / "test_results"
     reports_dir.mkdir(exist_ok=True)
 
     report_file = reports_dir / "step7_integration_tests.json"

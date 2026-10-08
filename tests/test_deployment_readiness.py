@@ -211,7 +211,7 @@ def main():
 
     # Save results
     script_dir = Path(__file__).parent
-    reports_dir = script_dir.parent / "reports"
+    reports_dir = script_dir.parent / "test_results"  # git-ignored (BUG-F)
     reports_dir.mkdir(exist_ok=True)
 
     report_file = reports_dir / "deployment_readiness.json"

@@ -228,7 +228,7 @@ def main():
 
     # Save validation results
     script_dir = Path(__file__).parent
-    reports_dir = script_dir.parent / "reports"
+    reports_dir = script_dir.parent / "test_results"  # git-ignored (BUG-F)
     reports_dir.mkdir(exist_ok=True)
 
     with open(reports_dir / "final_validation.json", 'w') as f:

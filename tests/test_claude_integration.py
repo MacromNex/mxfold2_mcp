@@ -256,7 +256,7 @@ def main():
     success = integration.generate_summary()
 
     # Save detailed results
-    results_file = mcp_root / "reports" / "claude_integration_test.json"
+    results_file = mcp_root / "test_results" / "claude_integration_test.json"  # git-ignored (BUG-F)
     results_file.parent.mkdir(exist_ok=True)
 
     with open(results_file, 'w') as f:
