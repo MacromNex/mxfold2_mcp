@@ -1,5 +1,7 @@
 """Job management for long-running tasks."""
 
+import os
+import sys
 import uuid
 import json
 import subprocess
@@ -21,9 +23,30 @@ class JobManager:
     """Manages asynchronous job execution."""
 
     def __init__(self, jobs_dir: Path = None):
-        self.jobs_dir = jobs_dir or Path(__file__).parent.parent.parent / "jobs"
+        root = Path(__file__).parent.parent.parent
+        # MCP_JOBS_DIR is documented in README/INSTALLATION; honour it here.
+        env_jobs_dir = os.environ.get("MCP_JOBS_DIR")
+        self.jobs_dir = jobs_dir or (Path(env_jobs_dir) if env_jobs_dir else root / "jobs")
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
         self._running_jobs: Dict[str, subprocess.Popen] = {}
+
+    def _resolve_interpreter(self) -> str:
+        """Pick the Python interpreter used to run job scripts.
+
+        The bundled scripts import ``mxfold2``/``torch``, which live in the
+        legacy ``env_py37`` environment, not in the MCP server environment.
+        Resolution order:
+          1. ``MXFOLD2_PYTHON`` override;
+          2. ``<project root>/env_py37/bin/python3`` if it exists;
+          3. ``sys.executable`` (last resort).
+        """
+        override = os.environ.get("MXFOLD2_PYTHON")
+        if override:
+            return override
+        candidate = Path(__file__).parent.parent.parent / "env_py37" / "bin" / "python3"
+        if candidate.exists():
+            return str(candidate)
+        return sys.executable
 
     def submit_job(
         self,
@@ -78,10 +101,16 @@ class JobManager:
             self._save_metadata(job_id, metadata)
 
             try:
-                # Build command
-                cmd = ["python", script_path]
+                # Build command (scripts need the legacy env that has mxfold2)
+                cmd = [self._resolve_interpreter(), script_path]
                 for key, value in args.items():
-                    if value is not None:
+                    if value is None:
+                        continue
+                    if isinstance(value, bool):
+                        # store_true style flags take no value
+                        if value:
+                            cmd.append(f"--{key}")
+                    else:
                         cmd.extend([f"--{key}", str(value)])
 
                 # Set output paths
@@ -169,6 +198,10 @@ class JobManager:
         log_file = job_dir / "job.log"
 
         if not log_file.exists():
+            # A just-submitted job may not have produced a log yet; distinguish
+            # "known job, no output yet" from "unknown job".
+            if self._load_metadata(job_id) is not None:
+                return {"status": "success", "job_id": job_id, "log_lines": [], "total_lines": 0}
             return {"status": "error", "error": f"Log not found for job {job_id}"}
 
         with open(log_file) as f:
