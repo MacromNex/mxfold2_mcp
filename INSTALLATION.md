@@ -284,8 +284,9 @@ chmod -R u+w jobs/
 # Test server manually
 ./env/bin/python src/server.py --help
 
-# Check for port conflicts
-netstat -tlnp | grep :6277
+# The server uses the stdio transport (no TCP port); if it seems wedged,
+# inspect running processes instead of looking for a listening port
+ps -ef | grep -F "src/server.py" | grep -v grep
 ```
 
 #### 4. "Tools not found"
@@ -354,8 +355,8 @@ process = subprocess.Popen(
     stdout=log,
     stderr=subprocess.STDOUT,
     cwd=str(Path(script_path).parent.parent),
-    timeout=3600  # 1 hour limit
 )
+process.wait(timeout=3600)  # 1 hour limit (Popen has no timeout= argument)
 ```
 
 ### Custom Models
