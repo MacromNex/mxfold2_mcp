@@ -6,6 +6,7 @@ Provides both synchronous and asynchronous (submit) APIs for RNA secondary struc
 from fastmcp import FastMCP
 from pathlib import Path
 from typing import Optional, List
+import os
 import sys
 
 # Setup paths
@@ -17,6 +18,10 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 
 from jobs.manager import job_manager
 from loguru import logger
+
+# MCP_LOG_LEVEL is documented in README/INSTALLATION; wire it to loguru.
+logger.remove()
+logger.add(sys.stderr, level=os.environ.get("MCP_LOG_LEVEL", "INFO").upper())
 
 # Create MCP server
 mcp = FastMCP("mxfold2")
