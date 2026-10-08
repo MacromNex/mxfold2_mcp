@@ -103,6 +103,7 @@ class JobManager:
             try:
                 # Build command (scripts need the legacy env that has mxfold2)
                 cmd = [self._resolve_interpreter(), script_path]
+                result_path = None
                 for key, value in args.items():
                     if value is None:
                         continue
@@ -112,10 +113,15 @@ class JobManager:
                             cmd.append(f"--{key}")
                     else:
                         cmd.extend([f"--{key}", str(value)])
+                        if key == "output":
+                            result_path = str(value)
 
-                # Set output paths
-                output_file = job_dir / "output.json"
-                cmd.extend(["--output", str(output_file)])
+                # Only add our own --output when the caller did not ask for one;
+                # appending a second --output silently overrode the caller's path.
+                if result_path is None:
+                    result_path = str(job_dir / "output.json")
+                    cmd.extend(["--output", result_path])
+                metadata["result_path"] = result_path
 
                 # Run script
                 log_file = job_dir / "job.log"
@@ -181,16 +187,24 @@ class JobManager:
                 "error": f"Job not completed. Current status: {metadata['status']}"
             }
 
-        # Load output
+        # Prefer the caller-requested result path recorded at submit time.
         job_dir = self.jobs_dir / job_id
-        output_file = job_dir / "output.json"
+        recorded = metadata.get("result_path")
+        candidates = []
+        if recorded:
+            candidates.append(Path(recorded))
+        candidates.append(job_dir / "output.json")
 
-        if output_file.exists():
-            with open(output_file) as f:
-                result = json.load(f)
-            return {"status": "success", "result": result}
-        else:
-            return {"status": "error", "error": "Output file not found"}
+        for output_file in candidates:
+            if not output_file.exists():
+                continue
+            if output_file.suffix == ".json":
+                with open(output_file) as f:
+                    return {"status": "success", "result": json.load(f),
+                            "output_file": str(output_file)}
+            return {"status": "success", "output_file": str(output_file),
+                    "message": "job produced a non-JSON artifact; read it from output_file"}
+        return {"status": "error", "error": "Output file not found"}
 
     def get_job_log(self, job_id: str, tail: int = 50) -> Dict[str, Any]:
         """Get log output from a job."""
