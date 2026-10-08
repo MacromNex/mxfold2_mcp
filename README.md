@@ -188,7 +188,7 @@ python scripts/model_training_demo.py \
 mamba activate ./env
 
 # Install MCP server for Claude Code
-fastmcp install src/server.py --name mxfold2
+fastmcp install claude-code src/server.py --name mxfold2
 ```
 
 ### Option 2: Manual Installation for Claude Code
@@ -530,8 +530,9 @@ claude mcp add mxfold2 -- $(pwd)/env/bin/python $(pwd)/src/server.py
 # Test server directly
 mamba activate ./env
 python -c "
+import asyncio
 from src.server import mcp
-print(list(mcp.list_tools().keys()))
+print(sorted(t.name for t in asyncio.run(mcp.list_tools())))
 "
 ```
 
@@ -609,7 +610,7 @@ python tests/test_tools_functionality.py
 ```bash
 # Run MCP server in dev mode
 mamba activate ./env
-fastmcp dev src/server.py
+fastmcp dev inspector src/server.py
 
 # Test with MCP inspector
 npx @anthropic/mcp-inspector src/server.py
