@@ -64,7 +64,7 @@ This project uses a dual environment setup to handle version compatibility:
 
 ```bash
 # Navigate to the MCP directory
-cd /home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp
+cd /path/to/mxfold2_mcp
 
 # Determine package manager (prefer mamba over conda)
 if command -v mamba &> /dev/null; then

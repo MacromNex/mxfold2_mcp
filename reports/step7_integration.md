@@ -121,7 +121,7 @@ jobs/
 
 ```bash
 # Navigate to MCP directory
-cd /home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp
+cd /path/to/mxfold2_mcp
 
 # Register MCP server
 claude mcp add mxfold2 -- $(pwd)/env/bin/python3.10 $(pwd)/src/server.py
@@ -137,8 +137,8 @@ Add to `~/.gemini/settings.json`:
 {
   "mcpServers": {
     "mxfold2": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/env/bin/python3.10",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/src/server.py"]
+      "command": "/path/to/mxfold2_mcp/env/bin/python3.10",
+      "args": ["/path/to/mxfold2_mcp/src/server.py"]
     }
   }
 }

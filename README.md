@@ -209,8 +209,8 @@ Add to `~/.claude/settings.json`:
 {
   "mcpServers": {
     "mxfold2": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/env/bin/python",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/src/server.py"]
+      "command": "/path/to/mxfold2_mcp/env/bin/python",
+      "args": ["/path/to/mxfold2_mcp/src/server.py"]
     }
   }
 }
@@ -286,8 +286,8 @@ Add to `~/.gemini/settings.json`:
 {
   "mcpServers": {
     "mxfold2": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/env/bin/python",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/src/server.py"]
+      "command": "/path/to/mxfold2_mcp/env/bin/python",
+      "args": ["/path/to/mxfold2_mcp/src/server.py"]
     }
   }
 }

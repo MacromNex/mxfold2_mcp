@@ -1,7 +1,7 @@
 {
   "test_date": "2025-12-24T10:04:05.952504",
-  "server_path": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/src/server.py",
-  "python_path": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/env/bin/python3.10",
+  "server_path": "/path/to/mxfold2_mcp/src/server.py",
+  "python_path": "/path/to/mxfold2_mcp/env/bin/python3.10",
   "tests": {
     "server_startup": {
       "status": "passed",
@@ -39,8 +39,8 @@
     "example_data": {
       "status": "passed",
       "data_files": [
-        "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/examples/data/test_short.fa",
-        "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/examples/data/sample_rna.fa"
+        "/path/to/mxfold2_mcp/examples/data/test_short.fa",
+        "/path/to/mxfold2_mcp/examples/data/sample_rna.fa"
       ],
       "count": 2
     },
@@ -53,7 +53,7 @@
         "model_comparison.py"
       ],
       "missing_scripts": [],
-      "scripts_dir": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/mxfold2_mcp/scripts"
+      "scripts_dir": "/path/to/mxfold2_mcp/scripts"
     }
   },
   "issues": [],
