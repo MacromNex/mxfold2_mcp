@@ -208,6 +208,53 @@ print(f"Job manager works: {jobs['status']}")
             print(f"   ❌ FAILED - {e}")
             return False
 
+    def test_end_to_end_tool(self) -> bool:
+        """Submit a real job and require terminal completion + a result.
+
+        Without this the suite only performed static checks yet printed
+        "Ready for Production: YES" while every async tool was broken (BUG-B).
+        """
+        print("\U0001f50d Testing end-to-end tool (submit -> terminal -> result)...")
+        code = (
+            "import sys, time\n"
+            "sys.path.insert(0, 'src')\n"
+            "import server\n"
+            "r = server.submit_batch_structure_prediction("
+            "['examples/data/test_short.fa'], model='Turner')\n"
+            "jid = r['job_id']\n"
+            "st = 'pending'\n"
+            "for _ in range(240):\n"
+            "    st = server.get_job_status(jid)['status']\n"
+            "    if st in ('completed', 'failed', 'cancelled'):\n"
+            "        break\n"
+            "    time.sleep(0.5)\n"
+            "res = server.get_job_result(jid)\n"
+            "print('E2E', st, res.get('status'), len(res.get('result', {}).get('predictions', [])) if res.get('status') == 'success' else 0)\n"
+        )
+        try:
+            result = subprocess.run(
+                [str(self.python_path), "-c", code],
+                capture_output=True, text=True, timeout=240, cwd=str(self.mcp_root),
+            )
+            line = ""
+            for ln in result.stdout.splitlines():
+                if ln.startswith("E2E "):
+                    line = ln
+            parts = line.split()
+            ok = result.returncode == 0 and len(parts) >= 3 and parts[1] == "completed" and parts[2] == "success"
+            self.results["tests"]["end_to_end_tool"] = {
+                "status": "passed" if ok else "failed",
+                "e2e": line,
+                "error": result.stderr[-500:],
+            }
+            mark = "\u2705 PASSED" if ok else "\u274c FAILED"
+            print(f"   {mark} - {line}")
+            return ok
+        except Exception as e:
+            self.results["tests"]["end_to_end_tool"] = {"status": "error", "error": str(e)}
+            print(f"   \u274c FAILED - {e}")
+            return False
+
     def run_all_tests(self) -> bool:
         """Run all tests and generate report."""
         print("=" * 60)
@@ -220,7 +267,8 @@ print(f"Job manager works: {jobs['status']}")
             self.test_tool_counting,
             self.test_job_manager,
             self.test_example_data,
-            self.test_scripts_availability
+            self.test_scripts_availability,
+            self.test_end_to_end_tool
         ]
 
         passed = 0
