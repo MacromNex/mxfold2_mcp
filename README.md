@@ -583,8 +583,11 @@ Use get_job_log with job_id "<job_id>" and tail 100 to see error details
 
 **Problem:** Jobs accumulating on disk
 ```bash
-# Clean old job directories (optional)
-find jobs/ -type d -name "????????" -mtime +7 -exec rm -rf {} \;
+# Clean old job directories (SAFE: dry-run by default, deletes nothing)
+python scripts/cleanup_jobs.py --days 7
+
+# Archive + delete only when you are sure (both --delete and --apply required)
+python scripts/cleanup_jobs.py --days 7 --archive --delete --apply
 ```
 
 ---
