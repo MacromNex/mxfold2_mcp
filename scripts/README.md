@@ -25,13 +25,13 @@ Clean, self-contained scripts extracted from use cases for MCP tool wrapping.
 mamba run -p ./env_py37 python scripts/SCRIPT_NAME.py [options]
 
 # RNA structure prediction
-mamba run -p ./env_py37 python scripts/rna_structure_prediction.py --input examples/data/sample.fa --output results/output.json
+mamba run -p ./env_py37 python scripts/rna_structure_prediction.py --input examples/data/sample_rna.fa --output results/output.json
 
 # Model comparison
-mamba run -p ./env_py37 python scripts/model_comparison.py --input examples/data/sample.fa --models Turner,Mix --output results/comparison.csv
+mamba run -p ./env_py37 python scripts/model_comparison.py --input examples/data/sample_rna.fa --models Turner,Mix --output results/comparison.csv
 
 # Thermodynamic analysis
-mamba run -p ./env_py37 python scripts/thermodynamic_analysis.py --input examples/data/sample.fa --output results/analysis.json --detailed
+mamba run -p ./env_py37 python scripts/thermodynamic_analysis.py --input examples/data/sample_rna.fa --output results/analysis.json --detailed
 
 # Training demo
 mamba run -p ./env_py37 python scripts/model_training_demo.py --output results/training --epochs 3
