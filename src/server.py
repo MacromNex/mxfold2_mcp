@@ -325,20 +325,33 @@ def submit_batch_structure_prediction(
     Example:
         submit_batch_structure_prediction(["file1.fa", "file2.fa", "file3.fa"], model="Mix")
     """
+    if not input_files:
+        return {"status": "error", "error": "input_files must contain at least one FASTA path"}
+
     script_path = str(SCRIPTS_DIR / "rna_structure_prediction.py")
 
-    # For batch processing, we'll process files sequentially
-    # This is a simplified implementation - a real batch system would be more sophisticated
-    return job_manager.submit_job(
-        script_path=script_path,
-        args={
-            "input": input_files[0] if input_files else "",  # Process first file
-            "model": model,
-            "gpu": gpu,
-            "output": output_dir
-        },
-        job_name=job_name or f"batch_prediction_{len(input_files)}_files"
-    )
+    # One background job per input file: the prediction script handles a single
+    # FASTA at a time, so batching is fanned out here (previously only the
+    # first file was ever processed - BUG-L).
+    submitted = []
+    for path in input_files:
+        submitted.append(job_manager.submit_job(
+            script_path=script_path,
+            args={"input": path, "model": model, "gpu": gpu, "output": output_dir},
+            job_name=job_name or f"batch_prediction_{len(input_files)}_files"
+        ))
+
+    job_ids = [r["job_id"] for r in submitted]
+    return {
+        "status": "submitted",
+        "job_id": job_ids[0],          # kept for backwards compatibility
+        "job_ids": job_ids,
+        "count": len(job_ids),
+        "message": (
+            f"Submitted {len(job_ids)} job(s) for {len(input_files)} file(s). "
+            f"Use get_job_status('<job_id>') for each job id."
+        ),
+    }
 
 @mcp.tool()
 def submit_large_dataset_analysis(
