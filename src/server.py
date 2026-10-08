@@ -362,8 +362,10 @@ def submit_large_dataset_analysis(
     Example:
         submit_large_dataset_analysis("large_dataset.fa", analysis_type="thermodynamic")
     """
+    args = {"input": input_file, "gpu": gpu, "output": output_dir, "verbose": True}
     if analysis_type == "thermodynamic":
         script_path = str(SCRIPTS_DIR / "thermodynamic_analysis.py")
+        args["detailed"] = True  # only thermodynamic_analysis.py accepts --detailed
     elif analysis_type == "prediction":
         script_path = str(SCRIPTS_DIR / "rna_structure_prediction.py")
     else:
@@ -371,13 +373,7 @@ def submit_large_dataset_analysis(
 
     return job_manager.submit_job(
         script_path=script_path,
-        args={
-            "input": input_file,
-            "gpu": gpu,
-            "output": output_dir,
-            "detailed": True,
-            "verbose": True
-        },
+        args=args,
         job_name=job_name or f"large_analysis_{analysis_type}"
     )
 
