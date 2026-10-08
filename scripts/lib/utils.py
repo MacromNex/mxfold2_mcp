@@ -20,6 +20,54 @@ def get_repo_path() -> Path:
     return script_dir / "repo" / "mxfold2"
 
 
+def find_pretrained_params() -> Path:
+    """Locate mxfold2's bundled trained parameters (TrainSetAB.pth).
+
+    mxfold2 ships them under <site-packages>/mxfold2/models/. The examples also
+    keep a copy in examples/models/ for convenience. Older code imported a
+    non-existent `mxfold2.default_conf` symbol, so the neural models silently
+    ran without trained weights (BUG-D).
+    """
+    candidates = []
+    try:
+        import mxfold2  # only importable inside the legacy env
+        candidates.append(Path(mxfold2.__file__).resolve().parent / "models" / "TrainSetAB.pth")
+    except Exception:
+        pass
+    # get_repo_path() == <root>/repo/mxfold2, so its grandparent is <root>
+    candidates.append(get_repo_path().parent.parent / "examples" / "models" / "TrainSetAB.pth")
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return candidates[0]
+
+
+def load_pretrained_into(model, verbose: bool = True, indent: str = "") -> Dict[str, Any]:
+    """Load mxfold2's bundled TrainSetAB.pth into ``model`` if it is compatible.
+
+    Returns {"loaded": bool, "message": str}. The neural models are built with
+    the script's own defaults; if those do not match the checkpoint the load is
+    skipped explicitly instead of raising (BUG-D).
+    """
+    import torch
+    path = find_pretrained_params()
+    if not path.exists():
+        return {"loaded": False, "message": f"{indent}Pre-trained parameters not found (looked for {path})"}
+    state = torch.load(path, map_location="cpu")
+    if isinstance(state, dict) and "model_state_dict" in state:
+        state = state["model_state_dict"]
+    model_sd = model.state_dict()
+    mismatched = [k for k, v in state.items()
+                  if k in model_sd and tuple(model_sd[k].shape) != tuple(v.shape)]
+    if mismatched:
+        return {"loaded": False, "message": (
+            f"{indent}Pre-trained parameters are incompatible with the current model "
+            f"configuration ({len(mismatched)} tensor shape mismatch(es)); skipped load. "
+            f"Checkpoint: {path}")}
+    model.load_state_dict(state, strict=False)
+    return {"loaded": True, "message": f"{indent}Loaded pre-trained parameters from {path}"}
+
+
 def check_mxfold2_available() -> Dict[str, Any]:
     """Check if MXfold2 is available and return status."""
     try:

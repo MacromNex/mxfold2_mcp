@@ -145,16 +145,10 @@ def run_model_comparison(
                 # Load pre-trained parameters if available
                 if model_name != "Turner" and args.param == "":
                     try:
-                        from mxfold2 import default_conf
-                        if hasattr(default_conf, '__file__'):
-                            param_path = Path(default_conf.__file__).parent / "TrainSetAB.pth"
-                            if param_path.exists():
-                                p = torch.load(param_path, map_location='cpu')
-                                if isinstance(p, dict) and 'model_state_dict' in p:
-                                    p = p['model_state_dict']
-                                model.load_state_dict(p, strict=False)
-                                if config.get("verbose"):
-                                    print(f"  ✓ Loaded pre-trained parameters")
+                        from lib.utils import load_pretrained_into
+                        info = load_pretrained_into(model, indent="  ")
+                        if config.get("verbose"):
+                            print(("  ✓ " if info["loaded"] else "  ⚠ ") + info["message"].strip())
                     except Exception as e:
                         if config.get("verbose"):
                             print(f"  ⚠ Could not load pre-trained parameters: {e}")

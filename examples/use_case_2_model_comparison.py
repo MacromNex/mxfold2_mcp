@@ -103,15 +103,19 @@ def run_model_comparison(input_file, models, output_file=None):
                 if args.param == '' and model_name != 'Turner':
                     # For neural models, try to load default parameters
                     try:
-                        from mxfold2 import default_conf
-                        if os.path.exists(default_conf):
-                            param_path = Path(default_conf).parent / "TrainSetAB.pth"
-                            if param_path.exists():
-                                p = torch.load(param_path, map_location='cpu')
-                                if isinstance(p, dict) and 'model_state_dict' in p:
-                                    p = p['model_state_dict']
-                                model.load_state_dict(p, strict=False)
-                                print(f"  ✓ Loaded pre-trained parameters")
+                        import sys as _sys
+                        from pathlib import Path as _Path
+                        _sys.path.append(str(_Path(__file__).resolve().parent.parent / "scripts"))
+                        from lib.utils import find_pretrained_params
+                        param_path = find_pretrained_params()
+                        if param_path.exists():
+                            p = torch.load(param_path, map_location='cpu')
+                            if isinstance(p, dict) and 'model_state_dict' in p:
+                                p = p['model_state_dict']
+                            model.load_state_dict(p, strict=False)
+                            print(f"  ✓ Loaded pre-trained parameters from {param_path}")
+                        else:
+                            print(f"  ⚠ Pre-trained parameters not found (looked for {param_path})")
                     except Exception as e:
                         print(f"  ⚠ Could not load pre-trained parameters: {e}")
 
