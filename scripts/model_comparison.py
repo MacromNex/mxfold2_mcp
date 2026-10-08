@@ -222,22 +222,24 @@ def run_model_comparison(
                                 if config.get("verbose"):
                                     print(f"  ✗ {header}: Prediction failed - {e}")
 
+                elapsed = time.time() - timer.start_time
                 result = {
                     "model": model_name,
                     "sequences_processed": seq_count,
-                    "runtime_seconds": timer.elapsed,
+                    "runtime_seconds": elapsed,
                     "predictions": predictions,
                     "status": "success"
                 }
 
                 if config.get("verbose"):
-                    print(f"  ✓ Completed in {timer.elapsed:.3f}s ({seq_count} sequences)")
+                    print(f"  ✓ Completed in {elapsed:.3f}s ({seq_count} sequences)")
 
             except Exception as e:
+                elapsed = timer.elapsed if timer.elapsed is not None else (time.time() - timer.start_time)
                 result = {
                     "model": model_name,
                     "sequences_processed": 0,
-                    "runtime_seconds": timer.elapsed if timer.elapsed else 0,
+                    "runtime_seconds": elapsed,
                     "predictions": [],
                     "status": "error",
                     "error": str(e)
@@ -278,8 +280,9 @@ def run_model_comparison(
             print(f"{status} {result['model']:8s}: {runtime:6.3f}s ({result['sequences_processed']} seqs)")
         print(f"Total time: {total_time:.3f}s")
 
-    return {
-        "status": "success",
+    succeeded = [r for r in results if r["status"] == "success"]
+    failed = [r for r in results if r["status"] != "success"]
+    outcome = {
         "results": results,
         "comparison": comparison_data,
         "output_file": str(output_path) if output_path else None,
@@ -287,9 +290,26 @@ def run_model_comparison(
             "input_file": str(input_file),
             "config": config,
             "total_sequences": len(comparison_data) // len(models) if comparison_data else 0,
-            "total_runtime": sum(r["runtime_seconds"] for r in results)
+            "total_runtime": sum(r["runtime_seconds"] for r in results),
+            "models_succeeded": len(succeeded),
+            "models_failed": len(failed)
         }
     }
+    if not succeeded:
+        # every model failed -> the run as a whole failed (R17)
+        outcome["status"] = "error"
+        outcome["error"] = "All {} model(s) failed: {}".format(
+            len(models),
+            "; ".join("{}: {}".format(r["model"], r.get("error", "unknown error")) for r in failed)
+        )
+    else:
+        outcome["status"] = "success"
+        if failed:
+            outcome["partial"] = True
+            outcome["warning"] = "; ".join(
+                "{}: {}".format(r["model"], r.get("error", "unknown error")) for r in failed
+            )
+    return outcome
 
 # ==============================================================================
 # CLI Interface
@@ -337,11 +357,15 @@ def main():
         )
 
         if result["status"] == "success":
-            successful_models = sum(1 for r in result['results'] if r['status'] == 'success')
+            successful_models = result['metadata']['models_succeeded']
             total_models = len(result['results'])
             total_seqs = result['metadata']['total_sequences']
 
-            print(f"\n✅ Success: Compared {successful_models}/{total_models} models")
+            if result.get("partial"):
+                print(f"\n⚠️  Partial: Compared {successful_models}/{total_models} models")
+                print(f"   Failed: {result['warning']}")
+            else:
+                print(f"\n✅ Success: Compared {successful_models}/{total_models} models")
             print(f"   Processed {total_seqs} sequences")
             if args.output:
                 print(f"   Results saved to: {result['output_file']}")
