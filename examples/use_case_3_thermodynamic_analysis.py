@@ -50,7 +50,7 @@ def thermodynamic_analysis(input_file, detailed_output=False, save_results=None)
             def __init__(self):
                 self.input = input_file
                 self.model = "Turner"
-                self.param = "turner2004"  # Use Turner 2004 parameters
+                self.param = ""  # "" => mxfold2 build_model uses bundled Turner 2004 parameters
                 self.seed = 0
                 self.gpu = -1  # CPU only
                 self.use_constraint = False

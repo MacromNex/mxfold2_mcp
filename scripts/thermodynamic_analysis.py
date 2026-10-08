@@ -32,7 +32,7 @@ from lib.utils import check_mxfold2_available, create_mxfold2_args, timing_conte
 # ==============================================================================
 DEFAULT_CONFIG = {
     "model": "Turner",
-    "param": "turner2004",
+    "param": "",  # "" => mxfold2 build_model uses bundled Turner 2004 parameters
     "gpu": -1,
     "seed": 0,
     "detailed_analysis": True,

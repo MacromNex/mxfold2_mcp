@@ -3,7 +3,7 @@
   "_source": "Extracted from examples/use_case_3_thermodynamic_analysis.py",
 
   "model": "Turner",
-  "param": "turner2004",
+  "param": "",
   "gpu": -1,
   "seed": 0,
   "detailed_analysis": true,
