@@ -30,5 +30,7 @@ if [ -d repo/mxfold2 ]; then
 fi
 
 echo "Setup complete for MXfold2 MCP!"
-echo "To activate main env: conda activate ./env"
-echo "To activate MXfold2 env: conda activate ./env_py37"
+echo "Run commands with:  mamba run -p ./env python src/server.py"
+echo "                    mamba run -p ./env_py37 python scripts/rna_structure_prediction.py --help"
+echo "(To use 'mamba activate' instead, initialise your shell first:"
+echo "  eval \"\$(mamba shell hook --shell bash)\"  or  mamba shell init)"
