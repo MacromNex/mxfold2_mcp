@@ -367,7 +367,7 @@ mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
 
 **Using MCP (in Claude Code):**
 ```
-Use predict_rna_structure to process @examples/data/sample_rna.fa with Turner model and save results to results/example1/
+Use predict_rna_structure to process @examples/data/sample_rna.fa with Turner model and save results to results/example1/prediction.json
 ```
 
 **Expected Output:**
@@ -427,8 +427,10 @@ Use analyze_thermodynamics on @examples/data/sample_rna.fa with detailed_analysi
 
 **Using Script:**
 ```bash
+mkdir -p results/batch
 for f in examples/data/*.fa; do
-  mamba run -p ./env_py37 python scripts/rna_structure_prediction.py --input "$f" --output results/batch/
+  mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
+    --input "$f" --output "results/batch/$(basename "$f" .fa).json"
 done
 ```
 

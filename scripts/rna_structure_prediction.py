@@ -216,6 +216,13 @@ def run_rna_structure_prediction(
     output_path = None
     if output_file:
         output_path = Path(output_file)
+        raw_output = str(output_file)
+        if raw_output.endswith(("/", "\\")) or output_path.is_dir():
+            return {
+                "status": "error",
+                "error": (f"--output must be a file path, not a directory ({raw_output!r}); "
+                          f"pass e.g. --output results/prediction.json"),
+            }
         ensure_directory(output_path.parent)
 
         # Determine format from extension
