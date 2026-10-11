@@ -441,9 +441,9 @@ Submit batch processing for all FASTA files in @examples/data/
 ```
 
 **Expected Output:**
-- Individual prediction files for each input file
-- Consolidated processing log and statistics
-- Job tracking with completion status
+- One prediction JSON per input file under `results/batch/`
+- A per-file success/MFE summary printed to stdout by each run
+- (when driven through the MCP tool) job tracking with completion status
 
 ---
 

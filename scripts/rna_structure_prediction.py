@@ -225,9 +225,18 @@ def run_rna_structure_prediction(
             }
         ensure_directory(output_path.parent)
 
+        # Metadata written to disk: the effective config plus the run summary
+        # (README Example 1 promises "processing metadata and timing information").
+        file_metadata = {
+            **config,
+            "input_file": str(input_file),
+            "processing_time": timer.elapsed,
+            "num_sequences": len(predictions),
+        }
+
         # Determine format from extension
         if str(output_path).endswith('.json'):
-            save_json({"predictions": predictions, "metadata": config}, output_path)
+            save_json({"predictions": predictions, "metadata": file_metadata}, output_path)
         elif str(output_path).endswith('.bpseq'):
             # Save first sequence as BPSEQ (for single sequence files)
             if predictions:
@@ -235,7 +244,7 @@ def run_rna_structure_prediction(
                 save_bpseq(pred["sequence"], pred["structure"], pred["sequence_id"], output_path)
         else:
             # Default to JSON
-            save_json({"predictions": predictions, "metadata": config}, output_path)
+            save_json({"predictions": predictions, "metadata": file_metadata}, output_path)
 
     return {
         "status": "success",
