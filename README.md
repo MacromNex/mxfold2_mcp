@@ -444,7 +444,7 @@ The `examples/data/` directory contains sample data for testing:
 
 ### Sample Data Details
 - **sample_rna.fa**: Contains diverse RNA types for comprehensive testing
-- **test_short.fa**: Contains 2 short sequences (~30-50 nucleotides) for rapid testing
+- **test_short.fa**: Contains 2 short sequences (`hairpin_test` 12 nt, `simple_stem_loop` 9 nt) for rapid testing
 
 ---
 
