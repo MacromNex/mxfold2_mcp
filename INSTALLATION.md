@@ -302,6 +302,36 @@ print(f'Found {len(re.findall(r\"@mcp.tool\", content))} tools')
 
 This is expected if MXfold2 isn't installed. The server will provide helpful error messages with installation instructions.
 
+#### 6. GPU acceleration (`--gpu`)
+
+`--gpu N` needs a CUDA-capable NVIDIA device. Without one the scripts fail fast
+instead of silently falling back to CPU:
+
+```bash
+mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
+  --input examples/data/test_short.fa --output results/gpu.json --model MixC --gpu 0
+# ❌ Error: GPU 0 requested but CUDA is not available on this host
+```
+
+Check what torch can actually see (the `+cu102` suffix only means the wheel was
+*built* with CUDA support — it does not imply a usable device):
+
+```bash
+mamba run -p ./env_py37 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.device_count())"
+# torch 1.9.0+cu102 10.2 False 0
+```
+
+> **Pending verification (GPU host required).** On machines without an NVIDIA
+> GPU the `--gpu` branch is covered only by the stubbed L2 test
+> `tests/test_gpu_path_stub.py` (it asserts the model is asked to move to
+> `cuda:0`). To close this out, run the command below on a host with a working
+> CUDA device and confirm it exits 0 without the "CUDA is not available" error:
+>
+> ```bash
+> mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
+>   --input examples/data/test_short.fa --output results/gpu.json --model MixC --gpu 0
+> ```
+
 ### Debug Mode
 
 For debugging, start the server with verbose logging:
