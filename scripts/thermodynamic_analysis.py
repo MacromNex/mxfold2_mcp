@@ -24,7 +24,7 @@ import json
 # Import shared utilities
 import sys
 sys.path.append(str(Path(__file__).parent))
-from lib.io import load_fasta_simple, save_json
+from lib.io import save_json
 from lib.utils import check_mxfold2_available, create_mxfold2_args, timing_context, ensure_directory
 
 # ==============================================================================

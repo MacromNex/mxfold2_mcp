@@ -57,19 +57,27 @@ def load_fasta_simple(file_path: Union[str, Path]) -> List[Dict[str, str]]:
     return sequences
 
 
-def save_csv(data: List[Dict], file_path: Union[str, Path]) -> None:
-    """Save list of dicts to CSV file."""
-    if not data:
-        return
+def save_csv(data: List[Dict], file_path: Union[str, Path],
+             fieldnames: List[str] = None) -> int:
+    """Save a list of dicts to CSV and return the number of rows written.
 
+    The file is always created, even when ``data`` is empty (with a header when
+    ``fieldnames`` is supplied). Previously an empty list produced no file at
+    all while callers still announced "results saved to <path>".
+    """
     file_path = Path(file_path)
     file_path.parent.mkdir(parents=True, exist_ok=True)
 
-    fieldnames = data[0].keys()
+    if not data and not fieldnames:
+        file_path.write_text("")
+        return 0
+
+    columns = list(fieldnames) if fieldnames else list(data[0].keys())
     with open(file_path, 'w', newline='') as csvfile:
-        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        writer = csv.DictWriter(csvfile, fieldnames=columns)
         writer.writeheader()
         writer.writerows(data)
+    return len(data)
 
 
 def save_bpseq(sequence: str, structure: str, header: str, file_path: Union[str, Path]) -> None:

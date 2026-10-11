@@ -25,7 +25,7 @@ import time
 # Import shared utilities
 import sys
 sys.path.append(str(Path(__file__).parent))
-from lib.io import load_fasta_simple, save_json, save_csv
+from lib.io import save_json, save_csv
 from lib.utils import check_mxfold2_available, create_mxfold2_args, timing_context, ensure_directory
 
 # ==============================================================================
@@ -289,7 +289,9 @@ def run_model_comparison(
         ensure_directory(output_path.parent)
 
         if str(output_path).endswith('.csv'):
-            save_csv(comparison_data, output_path)
+            rows = save_csv(comparison_data, output_path)
+            if rows == 0 and config.get("verbose"):
+                print(f"\n⚠ {output_path} contains no comparison rows")
         else:
             # Default to JSON
             save_json({

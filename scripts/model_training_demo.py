@@ -26,7 +26,7 @@ import os
 import sys
 sys.path.append(str(Path(__file__).parent))
 from lib.io import save_json
-from lib.utils import check_mxfold2_available, timing_context, ensure_directory, safe_filename
+from lib.utils import check_mxfold2_available, timing_context, ensure_directory
 
 # ==============================================================================
 # Configuration (extracted from use case)
