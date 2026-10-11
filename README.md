@@ -600,12 +600,15 @@ python scripts/cleanup_jobs.py --days 7 --archive --delete --apply
 # Activate main environment
 mamba activate ./env
 
-# Run all tests
+# Run the integration suite (writes JSON into test_results/)
 python tests/run_integration_tests.py
 
-# Test specific functionality
+# Run the remaining test scripts
 python tests/test_mcp_server.py
 python tests/test_tools_functionality.py
+python tests/test_deployment_readiness.py
+python tests/final_validation_checklist.py
+python tests/test_claude_integration.py
 ```
 
 ### Starting Dev Server
