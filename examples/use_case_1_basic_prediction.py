@@ -96,6 +96,16 @@ def predict_rna_structure(input_file, model_type="Turner", output_dir=None, gpu=
         print(f"Device: {'GPU' if gpu >= 0 else 'CPU'}")
         print("-" * 50)
 
+        # An empty or header-less FASTA yields zero sequences; fail instead of
+        # reporting "prediction completed successfully" with nothing (BUG-AO).
+        from mxfold2.dataset import FastaDataset
+        if len(FastaDataset(str(input_file))) == 0:
+            return {
+                "status": "error",
+                "error": f"No sequences found in input file: {input_file}",
+                "suggestion": "Check the FASTA file: records must start with '>'",
+            }
+
         # Run prediction (conf lets mxfold2 resolve --param relative to it)
         predictor.run(args, conf)
 

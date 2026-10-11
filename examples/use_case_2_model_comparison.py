@@ -50,6 +50,13 @@ def run_model_comparison(input_file, models, output_file=None):
 
         # Load sequences once
         test_dataset = FastaDataset(input_file)
+        if len(test_dataset) == 0:
+            # Zero sequences must not be reported as a successful comparison (BUG-AO).
+            return {
+                "status": "error",
+                "error": f"No sequences found in input file: {input_file}",
+                "suggestion": "Check the FASTA file: records must start with '>'",
+            }
         test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False)
 
         for model_name in models:

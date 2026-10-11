@@ -50,6 +50,18 @@ def main() -> int:
     if r.returncode == 0:
         failures.append("rna_structure_prediction.py: header-less FASTA exited 0")
 
+    # BUG-AO: the use-case examples must not report success on empty input either
+    for example, extra in (("use_case_1_basic_prediction.py", ["--model", "Turner"]),
+                           ("use_case_2_model_comparison.py", ["--models", "Turner"])):
+        script = ROOT / "examples" / example
+        for bad in (empty, noheader):
+            proc = subprocess.run([str(PY37), str(script), "--input", str(bad), *extra],
+                                  capture_output=True, text=True, cwd=str(ROOT))
+            if proc.returncode == 0:
+                failures.append(f"{example}: {bad.name} exited 0")
+            if "successfully" in proc.stdout:
+                failures.append(f"{example}: {bad.name} printed a success headline")
+
     # BUG-AL: multi-sequence -> .bpseq must not silently drop sequences
     multi = ROOT / "examples" / "data" / "sample_rna.fa"
     r = run("rna_structure_prediction.py", "--input", str(multi),
