@@ -363,11 +363,11 @@ export MCP_LOG_LEVEL=DEBUG
 ### Custom Job Directory
 
 ```bash
-# Create custom job directory
-mkdir -p /custom/path/jobs
+# Create a custom job directory (any writable path; $HOME is a safe default)
+mkdir -p "$HOME/mxfold2-jobs"
 
 # Set environment variable
-export MCP_JOBS_DIR="/custom/path/jobs"
+export MCP_JOBS_DIR="$HOME/mxfold2-jobs"
 
 # Test
 ./env/bin/python -c "
@@ -379,22 +379,21 @@ print(f'Jobs directory: {job_manager.jobs_dir}')
 
 ### Resource Limits
 
-Edit `src/jobs/manager.py` to add resource limits:
+Background jobs already have a wall-clock limit: `JobManager.DEFAULT_TIMEOUT`
+(3600 s) in `src/jobs/manager.py`, overridable per run with the
+`MXFOLD2_JOB_TIMEOUT` environment variable (`0` disables it). When the limit
+expires the worker is killed and the job is marked failed with
+`Job timed out after Ns`.
 
-```python
-# Add timeout to subprocess calls
-process = subprocess.Popen(
-    cmd,
-    stdout=log,
-    stderr=subprocess.STDOUT,
-    cwd=str(Path(script_path).parent.parent),
-)
-process.wait(timeout=3600)  # 1 hour limit (Popen has no timeout= argument)
-```
+Synchronous tools are bounded separately by `_run_script_sync(..., timeout=...)`
+in `src/server.py`.
 
 ### Custom Models
 
-Add new models by editing the VALID_MODELS list in scripts:
+Adding a name to `VALID_MODELS` in a script only lets the CLI accept it; the
+model must also be implemented by mxfold2's `Predict.build_model()` (it raises
+`not implemented` for anything it does not know). Add the hyper-parameters /
+checkpoint there first, then extend the list:
 
 ```python
 VALID_MODELS = ["Turner", "Mix", "MixC", "Zuker", "ZukerC", "ZukerL", "ZukerS", "CustomModel"]
@@ -411,9 +410,13 @@ VALID_MODELS = ["Turner", "Mix", "MixC", "Zuker", "ZukerC", "ZukerL", "ZukerS", 
 
 ### Performance Tuning
 
-1. **Job concurrency**: Modify job manager for parallel execution
-2. **Memory limits**: Add memory monitoring and limits
-3. **Cleanup**: Set up automatic cleanup of old jobs
+1. **Job concurrency**: already concurrent - `JobManager._start_job` runs each
+   submitted job in its own background thread (verified: two 3 s jobs overlap
+   exactly). Bound it with `MXFOLD2_JOB_TIMEOUT` rather than adding more workers
+   blindly.
+2. **Memory limits**: not implemented - add cgroup/ulimit bounds if needed.
+3. **Cleanup**: use `scripts/cleanup_jobs.py` (dry-run by default; see the
+   README's Job Issues section).
 
 ### Monitoring
 
