@@ -53,6 +53,7 @@ SKIP_RULES = [
     (r"src/server\.py --help", "启动 stdio 服务器（不是真 help）"),
     (r"^\s*claude\s*$", "交互式启动 Claude Code"),
     (r"--gpu\s+\d+", "需要 CUDA 设备（本机无 GPU；见 INSTALLATION §Troubleshooting-6）"),
+    (r"readme_audit\.py.*--run", "自引用：审计自身（其中 --run 会递归）"),
 ]
 
 RUN_RULES = [
