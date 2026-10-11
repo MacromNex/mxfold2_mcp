@@ -25,7 +25,7 @@ import json
 import sys
 sys.path.append(str(Path(__file__).parent))
 from lib.io import save_json
-from lib.utils import check_mxfold2_available, create_mxfold2_args, timing_context, ensure_directory
+from lib.utils import check_mxfold2_available, create_mxfold2_args, timing_context, ensure_directory, load_config
 
 # ==============================================================================
 # Configuration (extracted from use case)
@@ -379,8 +379,11 @@ def main():
     # Load config if provided
     config = None
     if args.config:
-        with open(args.config) as f:
-            config = json.load(f)
+        try:
+            config = load_config(args.config, ["Turner"])
+        except ValueError as e:
+            print(f"\u274c Invalid config: {e}")
+            return 2
 
     # Override config with CLI args
     overrides = {}

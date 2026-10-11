@@ -121,6 +121,51 @@ def load_pretrained_for(model, args, info: Dict[str, Any] = None, indent: str = 
     return {"loaded": True, "message": f"{indent}Loaded pre-trained parameters from {target}"}
 
 
+def load_config(path, valid_models=None) -> Dict[str, Any]:
+    """Load a JSON config and validate it, raising ValueError with a clear message.
+
+    configs/README.md promises that "Required parameters are checked / Valid model
+    names are enforced / Parameter types are verified" - previously nothing was
+    validated, so a bad config surfaced as a cryptic library error
+    (e.g. "exceptions must derive from BaseException").
+    """
+    import json as _json
+    try:
+        with open(path) as f:
+            cfg = _json.load(f)
+    except FileNotFoundError:
+        raise ValueError(f"config file not found: {path}")
+    except _json.JSONDecodeError as e:
+        raise ValueError(f"config file is not valid JSON ({path}): {e}")
+
+    if not isinstance(cfg, dict):
+        raise ValueError(f"config must be a JSON object, got {type(cfg).__name__}")
+
+    for key in ("model", "model_type"):
+        if key in cfg and valid_models and cfg[key] not in valid_models:
+            raise ValueError(
+                f"invalid `{key}` {cfg[key]!r}; expected one of {', '.join(valid_models)}")
+
+    if "models" in cfg:
+        models = cfg["models"]
+        if isinstance(models, str):
+            models = [m.strip() for m in models.split(",")]
+        if not isinstance(models, list) or not all(isinstance(m, str) for m in models):
+            raise ValueError("`models` must be a list of names or a comma-separated string")
+        if valid_models:
+            bad = [m for m in models if m not in valid_models]
+            if bad:
+                raise ValueError(
+                    f"invalid model(s) in `models`: {', '.join(bad)}; "
+                    f"expected one of {', '.join(valid_models)}")
+
+    for key in ("gpu", "seed", "epochs"):
+        if key in cfg and not isinstance(cfg[key], int):
+            raise ValueError(f"`{key}` must be an integer, got {type(cfg[key]).__name__}")
+
+    return cfg
+
+
 def check_mxfold2_available() -> Dict[str, Any]:
     """Check if MXfold2 is available and return status."""
     try:

@@ -98,11 +98,18 @@ mamba run -p ./env_py37 python scripts/rna_structure_prediction.py --config conf
 
 ## Validation
 
-All configuration files are validated when loaded:
-- Required parameters are checked
-- Valid model names are enforced
-- File paths are validated
-- Parameter types are verified
+Configs are validated by `lib.utils.load_config()` when loaded:
+- the file must exist, be valid JSON, and its top level must be a JSON object;
+- `model` / `model_type` / `models` must name models the script supports;
+- `gpu`, `seed` and `epochs` must be integers.
+
+An invalid config stops the run with exit status 2 and a specific message, e.g.
+`❌ Invalid config: invalid \`model\` 'Bogus'; expected one of Turner, Mix, MixC, ...`.
+
+Note: only **top-level** keys are consumed by the scripts. Nested "sections" in
+the shipped templates (`output`, `analysis`, `model_parameters`,
+`comparison_sets`, `structural_features`, `training_parameters`, `demo_data`) are
+documentation of intent and are currently ignored.
 
 ## Tips
 

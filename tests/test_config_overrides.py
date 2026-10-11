@@ -79,11 +79,32 @@ def main() -> int:
     elif "Model type: MixC" not in r.stdout:
         failures.append("training: config model_type ignored")
 
+    # --- BUG-AQ: invalid configs must fail clearly, not cryptically ---------
+    bad_cases = [
+        ("badmodel.json", {"model": "Bogus"}, "invalid `model`"),
+        ("badtype.json", {"gpu": "abc", "model": "Turner"}, "`gpu` must be an integer"),
+        ("list.json", [1, 2, 3], "config must be a JSON object"),
+    ]
+    for name, payload, expect in bad_cases:
+        cfg_path = tmp / name
+        cfg_path.write_text(json.dumps(payload))
+        r = run("rna_structure_prediction.py", "--input", str(INPUT),
+                "--output", str(tmp / ("o_" + name)), "--config", str(cfg_path))
+        out = r.stdout + r.stderr
+        if r.returncode == 0:
+            failures.append(f"{name}: invalid config exited 0")
+        if expect not in out:
+            failures.append(f"{name}: missing clear message ({expect!r}); got {out.strip()[-80:]!r}")
+
     for f in failures:
         print("FAIL:", f)
-    print("config override regression:", "PASS" if not failures else "FAIL")
+    print("config override + validation regression:", "PASS" if not failures else "FAIL")
     return 1 if failures else 0
 
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# ---------------------------------------------------------------------------
+# BUG-AQ: configs/README promises validation; load_config must enforce it.
+# (appended as an additional entry point so the file stays single-purpose)
