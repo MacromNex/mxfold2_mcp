@@ -137,9 +137,10 @@ mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
 **Parameters:**
 - `--input, -i`: Path to FASTA file with RNA sequences (required)
 - `--output, -o`: Output file path for predictions (default: stdout)
-- `--model, -m`: Model type ("Turner", "Mix", "MixC", "Zuker") (default: Turner)
+- `--model, -m`: Model type ("Turner", "Mix", "MixC", "Zuker", "ZukerC", "ZukerL", "ZukerS") (default: Turner)
 - `--gpu`: GPU device ID (-1 for CPU) (default: -1)
-- `--verbose`: Enable verbose output
+- `--config, -c`: JSON config file (see `configs/`)
+- `--verbose, -v`: Enable verbose output
 
 #### Model Comparison
 
@@ -155,7 +156,9 @@ mamba run -p ./env_py37 python scripts/model_comparison.py \
 - `--input, -i`: Path to FASTA file with RNA sequences (required)
 - `--models, -m`: Comma-separated model names (default: Turner,Mix)
 - `--output, -o`: Output file path for comparison results
-- `--verbose`: Enable verbose output
+- `--gpu`: GPU device ID (-1 for CPU) (default: -1)
+- `--config, -c`: JSON config file (see `configs/`)
+- `--verbose, -v`: Enable verbose output
 
 #### Thermodynamic Analysis
 
@@ -170,8 +173,10 @@ mamba run -p ./env_py37 python scripts/thermodynamic_analysis.py \
 **Parameters:**
 - `--input, -i`: Path to FASTA file with RNA sequences (required)
 - `--output, -o`: Output file path for analysis results
-- `--detailed`: Include detailed structural features
-- `--verbose`: Enable verbose output
+- `--detailed, -d`: Include detailed structural features
+- `--gpu`: GPU device ID (-1 for CPU) (default: -1)
+- `--config, -c`: JSON config file (see `configs/`)
+- `--verbose, -v`: Enable verbose output
 
 #### Training Demo
 
@@ -185,9 +190,11 @@ mamba run -p ./env_py37 python scripts/model_training_demo.py \
 
 **Parameters:**
 - `--output, -o`: Directory for training demo outputs (required)
-- `--model, -m`: Model type to simulate (default: Mix)
+- `--model, -m`: Model type to simulate (default: Mix; choices: Mix, MixC, Zuker, ZukerC)
 - `--epochs, -e`: Number of training epochs (default: 3)
-- `--verbose`: Enable verbose output
+- `--no-demo-data`: Skip demo data creation (use an existing dataset)
+- `--config, -c`: JSON config file (see `configs/`)
+- `--verbose, -v`: Enable verbose output
 
 ---
 

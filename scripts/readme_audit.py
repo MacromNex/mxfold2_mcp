@@ -139,6 +139,33 @@ def check_refs():
     return sorted(p for p in cand if not (ROOT / p).exists())
 
 
+def check_script_params():
+    """Every argparse flag of a scripts/*.py CLI must appear in its README table.
+
+    The README's Local Usage section lists each script's parameters; a flag that
+    exists in argparse but not in that table is undiscoverable from the README.
+    """
+    body = readme_text().split("## Local Usage (Scripts)")
+    if len(body) < 2:
+        return []
+    body = body[1].split("## MCP Server Installation")[0]
+    problems = []
+    parts = re.split(r"^#### (.+)$", body, flags=re.M)
+    for i in range(1, len(parts) - 1, 2):
+        chunk = parts[i + 1]
+        m = re.search(r"scripts/(\w+\.py)", chunk)
+        if not m:
+            continue
+        script = ROOT / "scripts" / m.group(1)
+        if not script.exists():
+            continue
+        actual = set(re.findall(r"add_argument\('(--[a-z-]+)'", script.read_text(encoding="utf-8")))
+        doc = set(re.findall(r"`(--[a-z-]+)", chunk))
+        for flag in sorted(actual - doc):
+            problems.append(f"{m.group(1)}: README Parameters table omits `{flag}`")
+    return problems
+
+
 def check_scripts_table():
     text = readme_text()
     listed = set(re.findall(r"`scripts/(\w+\.py)`", text))
@@ -192,6 +219,7 @@ def main() -> int:
     problems += [f"referenced path missing: {p}" for p in refs_missing]
     actual_scripts, listed_scripts, bad_scripts = check_scripts_table()
     problems += [f"scripts table lists unknown file: {s}" for s in bad_scripts]
+    problems += check_script_params()
 
     blocks = classify_blocks()
     runnable = [b for b in blocks if b["runnable"]]
