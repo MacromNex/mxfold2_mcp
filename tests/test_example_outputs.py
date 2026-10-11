@@ -40,6 +40,10 @@ def main() -> int:
     files = sorted(p.name for p in bpseq_dir.glob("*.bpseq")) if bpseq_dir.is_dir() else []
     if len(files) != 2:
         failures.append(f"use_case_1 --output produced {files} (expected 2 .bpseq files)")
+    else:
+        body = (bpseq_dir / files[0]).read_text().splitlines()
+        if not body or not body[0].startswith("# ") or "\t" not in body[1]:
+            failures.append(f"BPSEQ content looks wrong: {body[:2]}")
 
     # BUG-AZ: training output must not be an empty directory claiming a model
     out_dir = tmp / "trained"

@@ -120,8 +120,10 @@ async def main_async():
         r = payload(await c.call_tool("get_job_result", {"job_id": jid}))
         check(r.get("status") == "success", f"get_job_result status={r.get('status')!r}")
         lg = payload(await c.call_tool("get_job_log", {"job_id": jid, "tail": 10}))
-        check(lg.get("status") == "success" and lg.get("total_lines", 0) > 0,
-              f"get_job_log: {lg.get('status')!r} lines={lg.get('total_lines')}")
+        check(lg.get("status") == "success" and lg.get("total_lines", 0) > 0
+              and len(lg.get("log_lines") or []) > 0,
+              f"get_job_log: {lg.get('status')!r} total={lg.get('total_lines')} "
+              f"returned={len(lg.get('log_lines') or [])}")
 
         # 10) cancel_job: unknown id must be an error; a live job must terminate
         cj = payload(await c.call_tool("cancel_job", {"job_id": "deadbeef"}))

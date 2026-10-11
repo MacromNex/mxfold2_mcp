@@ -54,8 +54,11 @@ def main() -> int:
             failures.append(f"no predictions in result: {str(inner)[:200]}")
 
     log = jm.get_job_log(job_id, tail=20)
-    if log.get("status") != "success" or log.get("total_lines", 0) < 1:
+    lines = log.get("log_lines") or []
+    if log.get("status") != "success" or log.get("total_lines", 0) < 1 or not lines:
         failures.append(f"job log empty/invalid: {log}")
+    elif not any("MXfold2" in ln or "Success" in ln for ln in lines):
+        failures.append(f"job log does not contain the script output: {lines[:3]}")
 
     for f in failures:
         print("FAIL:", f)

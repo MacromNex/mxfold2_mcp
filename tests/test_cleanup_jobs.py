@@ -66,8 +66,15 @@ def main() -> int:
         data = json.loads(manifest.read_text())
         if data.get("deleted") != ["aaaaaaaa"]:
             failures.append(f"manifest deleted={data.get('deleted')!r}, expected ['aaaaaaaa']")
-        if not data.get("archived") or not Path(data["archived"]).exists():
+        archived = Path(data["archived"]) if data.get("archived") else None
+        if not archived or not archived.exists():
             failures.append("manifest does not point at an existing archive")
+        else:
+            import tarfile
+            with tarfile.open(archived, "r:gz") as tf:
+                members = tf.getnames()
+            if not any("aaaaaaaa" in m for m in members):
+                failures.append(f"archive is empty of the deleted job: {members}")
 
     for f in failures:
         print("FAIL:", f)
