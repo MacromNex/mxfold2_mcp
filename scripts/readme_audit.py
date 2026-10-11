@@ -153,6 +153,47 @@ def check_bare_commands():
     return problems
 
 
+def check_config_keys():
+    """Shipped configs must only contain keys the scripts actually honour.
+
+    Templates used to carry nested sections (output/analysis/model_parameters/...)
+    that no script read, so editing them silently did nothing.
+    """
+    import ast as _ast
+    import json as _json
+
+    pairs = {
+        "default_config.json": None,
+        "rna_structure_prediction_config.json": ROOT / "scripts" / "rna_structure_prediction.py",
+        "model_comparison_config.json": ROOT / "scripts" / "model_comparison.py",
+        "thermodynamic_analysis_config.json": ROOT / "scripts" / "thermodynamic_analysis.py",
+        "model_training_demo_config.json": ROOT / "scripts" / "model_training_demo.py",
+    }
+    common = {"gpu", "seed", "verbose"}
+    problems = []
+    for cfg_name, script in pairs.items():
+        cfg_path = ROOT / "configs" / cfg_name
+        if not cfg_path.exists():
+            problems.append(f"configs/{cfg_name} is referenced but missing")
+            continue
+        keys = {k for k in _json.loads(cfg_path.read_text(encoding="utf-8")) if not k.startswith("_")}
+        if script is None:
+            allowed = common
+        else:
+            src = script.read_text(encoding="utf-8")
+            allowed = set()
+            for node in _ast.parse(src).body:
+                if isinstance(node, _ast.Assign) and getattr(node.targets[0], "id", "") == "DEFAULT_CONFIG":
+                    allowed = {k.value for k in node.value.keys if isinstance(k, _ast.Constant)}
+            allowed |= set(re.findall(r'config\["(\w+)"\]', src))
+            allowed |= set(re.findall(r'config\.get\("(\w+)"', src))
+            allowed |= set(re.findall(r'overrides\["(\w+)"\]', src))
+        unexplained = sorted(keys - allowed)
+        if unexplained:
+            problems.append(f"configs/{cfg_name}: keys no script honours: {unexplained}")
+    return problems
+
+
 def check_toc():
     text = readme_text()
     h2 = [h for h in re.findall(r"^## (.+)$", text, re.M) if h != "Table of Contents"]
@@ -253,6 +294,7 @@ def main() -> int:
     problems += [f"scripts table lists unknown file: {s}" for s in bad_scripts]
     problems += check_script_params()
     problems += check_bare_commands()
+    problems += check_config_keys()
 
     per_doc = {}
     for doc in DOCS:

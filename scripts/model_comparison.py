@@ -36,7 +36,6 @@ DEFAULT_CONFIG = {
     "gpu": -1,
     "seed": 0,
     "verbose": True,
-    "include_timing": True
 }
 
 VALID_MODELS = ["Turner", "Mix", "MixC", "Zuker", "ZukerC", "ZukerL", "ZukerS"]

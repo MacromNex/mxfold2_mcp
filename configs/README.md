@@ -38,53 +38,56 @@ result = run_rna_structure_prediction('input.fa', config=config)
 
 ## Configuration Structure
 
-### Common Sections
-- `_description`: Human-readable description
-- `_source`: Original use case script
-- `examples`: Usage examples with sample inputs/outputs
+Every shipped config contains only keys that the corresponding script actually
+honours; anything else would be silently ignored.
 
-### Parameter Sections
-- Global settings (gpu, verbose, seed)
-- Model-specific parameters
-- Output formatting options
-- Processing parameters
+### Honoured keys
 
-## Examples
+| Config | Keys |
+|---|---|
+| `default_config.json` | `gpu`, `seed`, `verbose` (the keys every script accepts) |
+| `rna_structure_prediction_config.json` | `model`, `gpu`, `seed`, `max_helix_length`, `use_constraint`, `verbose` |
+| `model_comparison_config.json` | `models`, `gpu`, `seed`, `verbose` |
+| `thermodynamic_analysis_config.json` | `model`, `param`, `gpu`, `seed`, `detailed_analysis`, `verbose` |
+| `model_training_demo_config.json` | `model_type`, `epochs`, `create_demo_data`, `verbose` |
 
-### Basic RNA Prediction
+Keys starting with `_` (`_description`, `_note`) are documentation only and are
+ignored by the scripts.
+
+### Examples
+
+Basic RNA prediction:
+
 ```json
 {
   "model": "Turner",
   "gpu": -1,
-  "verbose": true,
-  "output": {
-    "format": "json",
-    "include_metadata": true
-  }
+  "seed": 0,
+  "max_helix_length": 30,
+  "use_constraint": false,
+  "verbose": true
 }
 ```
 
-### Model Comparison
+Model comparison:
+
 ```json
 {
   "models": ["Turner", "Mix", "MixC"],
   "gpu": -1,
-  "output": {
-    "format": "csv",
-    "include_timing": true
-  }
+  "seed": 0,
+  "verbose": true
 }
 ```
 
-### Thermodynamic Analysis
+Thermodynamic analysis:
+
 ```json
 {
   "model": "Turner",
+  "param": "",
   "detailed_analysis": true,
-  "analysis": {
-    "calculate_gc_content": true,
-    "analyze_structure_features": true
-  }
+  "verbose": true
 }
 ```
 

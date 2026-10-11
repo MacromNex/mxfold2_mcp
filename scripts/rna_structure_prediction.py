@@ -36,7 +36,6 @@ DEFAULT_CONFIG = {
     "seed": 0,
     "max_helix_length": 30,
     "use_constraint": False,
-    "output_formats": ["json", "bpseq"],
     "verbose": True
 }
 
