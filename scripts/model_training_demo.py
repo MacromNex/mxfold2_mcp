@@ -309,9 +309,9 @@ def main():
     )
     parser.add_argument('--output', '-o', required=True, help='Output directory for training demo')
     parser.add_argument('--config', '-c', help='Config file (JSON)')
-    parser.add_argument('--model', '-m', choices=VALID_MODELS, default='Mix',
-                       help='Model type to train')
-    parser.add_argument('--epochs', '-e', type=int, default=3,
+    parser.add_argument('--model', '-m', choices=VALID_MODELS, default=None,
+                       help='Model type to train (default: Mix)')
+    parser.add_argument('--epochs', '-e', type=int, default=None,
                        help='Number of training epochs')
     parser.add_argument('--no-demo-data', action='store_true',
                        help='Skip demo data creation')
@@ -326,11 +326,13 @@ def main():
             config = json.load(f)
 
     # Override config with CLI args
-    overrides = {
-        "model_type": args.model,
-        "epochs": args.epochs,
-        "create_demo_data": not args.no_demo_data
-    }
+    overrides = {}
+    if args.model is not None:
+        overrides["model_type"] = args.model
+    if args.epochs is not None:
+        overrides["epochs"] = args.epochs
+    if args.no_demo_data:
+        overrides["create_demo_data"] = False
     if args.verbose:
         overrides["verbose"] = True
 

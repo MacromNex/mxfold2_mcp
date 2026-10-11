@@ -286,8 +286,10 @@ def main():
     parser.add_argument('--input', '-i', required=True, help='Input FASTA file')
     parser.add_argument('--output', '-o', help='Output file (.json or .bpseq)')
     parser.add_argument('--config', '-c', help='Config file (JSON)')
-    parser.add_argument('--model', '-m', choices=VALID_MODELS, default='Turner',
-                       help='Model type for prediction')
+    # default stays None so an omitted flag does not override --config; the
+    # effective default ('Turner') comes from DEFAULT_CONFIG.
+    parser.add_argument('--model', '-m', choices=VALID_MODELS, default=None,
+                       help='Model type for prediction (default: Turner)')
     parser.add_argument('--gpu', type=int, default=-1, help='GPU device (-1 for CPU)')
     parser.add_argument('--verbose', '-v', action='store_true', help='Verbose output')
 

@@ -357,8 +357,9 @@ def main():
     parser.add_argument('--input', '-i', required=True, help='Input FASTA file')
     parser.add_argument('--output', '-o', help='Output file (.csv or .json)')
     parser.add_argument('--config', '-c', help='Config file (JSON)')
-    parser.add_argument('--models', '-m', default='Turner,Mix',
-                       help='Comma-separated list of models to compare')
+    # None (not 'Turner,Mix') so an omitted flag does not override --config.
+    parser.add_argument('--models', '-m', default=None,
+                       help='Comma-separated list of models to compare (default: Turner,Mix)')
     parser.add_argument('--gpu', type=int, default=-1, help='GPU device (-1 for CPU)')
     parser.add_argument('--verbose', '-v', action='store_true', help='Verbose output')
 
@@ -370,13 +371,10 @@ def main():
         with open(args.config) as f:
             config = json.load(f)
 
-    # Parse models
-    models = [m.strip() for m in args.models.split(',')]
-
-    # Override config with CLI args
-    overrides = {
-        "models": models
-    }
+    # Override config with CLI args (only what the user actually passed)
+    overrides = {}
+    if args.models is not None:
+        overrides["models"] = [m.strip() for m in args.models.split(',')]
     if args.gpu != -1:
         overrides["gpu"] = args.gpu
     if args.verbose:
