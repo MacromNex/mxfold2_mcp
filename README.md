@@ -143,8 +143,8 @@ mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
 #### Model Comparison
 
 ```bash
-# Compare multiple models
-python scripts/model_comparison.py \
+# Compare multiple models (legacy env has mxfold2)
+mamba run -p ./env_py37 python scripts/model_comparison.py \
   --input examples/data/sample_rna.fa \
   --models Turner,Mix,MixC \
   --output results/comparison.csv
@@ -159,8 +159,8 @@ python scripts/model_comparison.py \
 #### Thermodynamic Analysis
 
 ```bash
-# Detailed thermodynamic analysis
-python scripts/thermodynamic_analysis.py \
+# Detailed thermodynamic analysis (legacy env has mxfold2)
+mamba run -p ./env_py37 python scripts/thermodynamic_analysis.py \
   --input examples/data/sample_rna.fa \
   --output results/analysis.json \
   --detailed
@@ -175,8 +175,8 @@ python scripts/thermodynamic_analysis.py \
 #### Training Demo
 
 ```bash
-# Run training demonstration
-python scripts/model_training_demo.py \
+# Run training demonstration (legacy env has mxfold2)
+mamba run -p ./env_py37 python scripts/model_training_demo.py \
   --output results/training_demo \
   --model Mix \
   --epochs 3
@@ -588,10 +588,10 @@ Use get_job_log with job_id "<job_id>" and tail 100 to see error details
 **Problem:** Jobs accumulating on disk
 ```bash
 # Clean old job directories (SAFE: dry-run by default, deletes nothing)
-python scripts/cleanup_jobs.py --days 7
+mamba run -p ./env python scripts/cleanup_jobs.py --days 7
 
 # Archive + delete only when you are sure (both --delete and --apply required)
-python scripts/cleanup_jobs.py --days 7 --archive --delete --apply
+mamba run -p ./env python scripts/cleanup_jobs.py --days 7 --archive --delete --apply
 ```
 
 ---
