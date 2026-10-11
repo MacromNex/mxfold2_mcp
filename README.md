@@ -185,7 +185,9 @@ python scripts/model_training_demo.py \
 
 ```bash
 # Install MCP server for Claude Code
-mamba run -p ./env fastmcp install claude-code src/server.py --name mxfold2
+# `--with loguru` is required: the server imports loguru at runtime, and the
+# uv-based launcher that fastmcp generates only bundles fastmcp by default.
+mamba run -p ./env fastmcp install claude-code src/server.py --name mxfold2 --with loguru
 ```
 
 ### Option 2: Manual Installation for Claude Code
