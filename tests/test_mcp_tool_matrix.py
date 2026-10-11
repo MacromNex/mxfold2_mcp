@@ -79,6 +79,8 @@ async def main_async():
                                       {"output_dir": str(tmp / "train"), "model_type": "Mix", "epochs": 1}))
         check(d.get("status") == "success", f"training status={d.get('status')!r} err={d.get('error')}")
         check((tmp / "train").exists(), "training artifact directory missing")
+        check(bool((d.get("training_result") or {}).get("model_type")),
+              f"training payload lost its training_result (BUG-AX): {list(d)[:6]}")
 
         # 4) submit_model_comparison + terminal + artifact
         csv = tmp / "cmp.csv"

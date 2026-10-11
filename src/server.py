@@ -143,11 +143,27 @@ def _run_script_sync(script_name: str, args: dict, timeout: int = 1800) -> dict:
         return {"status": "error", "error": detail, "exit_code": proc.returncode}
 
     result_path = Path(str(output_path))
-    if result_path.exists() and result_path.suffix == ".json":
+
+    # Some scripts take a directory (model_training_demo writes several files and
+    # a training_results.json summary). Surface that summary so the tool payload
+    # keeps the details it used to return in-process (BUG-AX).
+    candidates = []
+    if result_path.is_dir():
+        candidates.append(result_path / "training_results.json")
+        candidates += [p for p in sorted(result_path.glob("*.json")) if p not in candidates]
+    elif result_path.suffix == ".json":
+        candidates.append(result_path)
+
+    for cand in candidates:
+        if not cand.is_file():
+            continue
         try:
-            return {"status": "success", **_json.loads(result_path.read_text())}
-        except _json.JSONDecodeError as e:
-            return {"status": "error", "error": f"invalid JSON output: {e}"}
+            payload = _json.loads(cand.read_text())
+        except _json.JSONDecodeError:
+            continue
+        extra = {"output_dir": str(result_path)} if result_path.is_dir() else {}
+        return {"status": "success", **payload, **extra}
+
     return {
         "status": "success",
         "output_file": str(result_path) if result_path.exists() else None,

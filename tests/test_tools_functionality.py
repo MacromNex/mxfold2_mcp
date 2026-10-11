@@ -35,12 +35,15 @@ def test_sync_tools():
             verbose=False
         )
 
-        if result.get("status") == "success":
+        preds = result.get("predictions") or []
+        if result.get("status") == "success" and preds and all(
+                {"sequence_id", "sequence", "structure", "score"} <= set(p) for p in preds):
             print("   ✅ RNA Structure Prediction PASSED")
-            print(f"     Sequences processed: {result.get('num_sequences', 'N/A')}")
+            print(f"     Sequences processed: {len(preds)}")
             print(f"     Output saved to: {result.get('output_file', 'N/A')}")
         else:
-            print(f"   ❌ RNA Structure Prediction FAILED: {result.get('error', 'Unknown error')}")
+            print(f"   ❌ RNA Structure Prediction FAILED: status={result.get('status')!r} "
+                  f"predictions={len(preds)} error={result.get('error')!r}")
             return False
 
     except ImportError as e:
@@ -66,11 +69,16 @@ def test_sync_tools():
             verbose=False
         )
 
-        if result.get("status") == "success":
+        analyses = result.get("analyses") or []
+        ok = result.get("status") == "success" and analyses and all(
+            isinstance(a.get("structural_features"), dict) and "base_pairs" in a["structural_features"]
+            for a in analyses)
+        if ok:
             print("   ✅ Thermodynamic Analysis PASSED")
-            print(f"     Analysis completed: {result.get('analysis_type', 'N/A')}")
+            print(f"     Sequences analysed: {len(analyses)}")
         else:
-            print(f"   ❌ Thermodynamic Analysis FAILED: {result.get('error', 'Unknown error')}")
+            print(f"   ❌ Thermodynamic Analysis FAILED: status={result.get('status')!r} "
+                  f"analyses={len(analyses)} error={result.get('error')!r}")
             return False
 
     except ImportError as e:
@@ -83,11 +91,11 @@ def test_sync_tools():
     # Test 3: Training Demo
     print("3. Testing Training Demo...")
     try:
-        from model_training_demo import run_model_training_demo
+        from server import run_training_demo
 
-        output_dir = mcp_root / "results" / "test_demo"
+        output_dir = mcp_root / "test_results" / "test_demo"
 
-        result = run_model_training_demo(
+        result = run_training_demo(
             output_dir=str(output_dir),
             model_type="Mix",
             epochs=1,  # Quick test
@@ -95,11 +103,13 @@ def test_sync_tools():
             verbose=False
         )
 
-        if result.get("status") == "success":
+        training = result.get("training_result") or {}
+        if result.get("status") == "success" and training.get("model_type"):
             print("   ✅ Training Demo PASSED")
             print(f"     Demo completed in: {result.get('output_dir', 'N/A')}")
         else:
-            print(f"   ❌ Training Demo FAILED: {result.get('error', 'Unknown error')}")
+            print(f"   ❌ Training Demo FAILED: status={result.get('status')!r} "
+                  f"training_result={training!r} error={result.get('error')!r}")
             return False
 
     except ImportError as e:
