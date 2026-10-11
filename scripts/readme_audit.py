@@ -52,12 +52,16 @@ SKIP_RULES = [
     (r"cd /path/to", "占位路径"),
     (r"src/server\.py --help", "启动 stdio 服务器（不是真 help）"),
     (r"^\s*claude\s*$", "交互式启动 Claude Code"),
+    (r"mkdir -p /custom", "占位路径（会创建 /custom）"),
+    (r"^\s*ps -ef", "信息查询"),
+    (r"^\s*ls -", "信息查询"),
     (r"--gpu\s+\d+", "需要 CUDA 设备（本机无 GPU；见 INSTALLATION §Troubleshooting-6）"),
     (r"readme_audit\.py.*--run", "自引用：审计自身（其中 --run 会递归）"),
 ]
 
 RUN_RULES = [
     r"^mamba run -p \./env",
+    r"^\./env/bin/python ",
     r"^mkdir -p results",
     r"^for f in examples/data/\*\.fa; do$",
     r"^done$",
@@ -191,16 +195,20 @@ def logical_lines(block: str):
     return out
 
 
-def classify_blocks():
+DOCS = ("README.md", "INSTALLATION.md")
+
+
+def classify_blocks(path: Path = None):
+    text = readme_text() if path is None else path.read_text(encoding="utf-8")
     blocks = []
-    for n, b in enumerate(BLOCK_RE.findall(readme_text()), 1):
+    for n, b in enumerate(BLOCK_RE.findall(text), 1):
         reason = next((why for pat, why in SKIP_RULES if re.search(pat, b, re.M)), None)
         lines = logical_lines(b)
         runnable = bool(lines) and reason is None and all(
             any(re.search(r, ln) for r in RUN_RULES) for ln in lines
         )
-        blocks.append({"n": n, "text": b.strip(), "lines": lines,
-                       "runnable": runnable, "reason": reason})
+        blocks.append({"n": n, "doc": (path or README).name, "text": b.strip(),
+                       "lines": lines, "runnable": runnable, "reason": reason})
     return blocks
 
 
@@ -221,18 +229,25 @@ def main() -> int:
     problems += [f"scripts table lists unknown file: {s}" for s in bad_scripts]
     problems += check_script_params()
 
-    blocks = classify_blocks()
+    per_doc = {}
+    for doc in DOCS:
+        per_doc[doc] = classify_blocks(ROOT / doc)
+    blocks = [b for doc in DOCS for b in per_doc[doc]]
     runnable = [b for b in blocks if b["runnable"]]
     skipped = [b for b in blocks if not b["runnable"]]
 
     results = {}
     if args.run:
-        for b in runnable:
-            proc = subprocess.run(["bash", "-c", b["text"]], cwd=str(ROOT),
-                                  capture_output=True, text=True, timeout=1200)
-            results[b["n"]] = proc.returncode
-            if proc.returncode != 0:
-                problems.append(f"block {b['n']} exited {proc.returncode}: {b['lines'][0][:70]}")
+        for doc in DOCS:
+            for b in per_doc[doc]:
+                if not b["runnable"]:
+                    continue
+                proc = subprocess.run(["bash", "-c", b["text"]], cwd=str(ROOT),
+                                      capture_output=True, text=True, timeout=1200)
+                key = f"{doc}#{b['n']}"
+                results[key] = proc.returncode
+                if proc.returncode != 0:
+                    problems.append(f"{key} exited {proc.returncode}: {b['lines'][0][:70]}")
 
     L = []
     L.append("# README 逐条受控检查表（自动生成）\n\n")
@@ -241,15 +256,18 @@ def main() -> int:
     L.append(f"- ToC：H2 {len(h2)} 个，缺失 {len(toc_missing)}\n")
     L.append(f"- 引用路径缺失：{len(refs_missing)}\n")
     L.append(f"- 代码块：{len(blocks)} 个 → 可自动执行 {len(runnable)}，显式跳过 {len(skipped)}\n\n")
+    def label(b):
+        return f"{b['doc']}#{b['n']}"
+
     L.append("## 可自动执行的块\n\n| 块 | 命令 | 退出码 | 判定 |\n|---|---|---|---|\n")
     for b in runnable:
-        rc = results.get(b["n"], "-")
+        rc = results.get(label(b), "-")
         verdict = "-" if rc == "-" else ("✅" if rc == 0 else "❌")
-        L.append(f"| {b['n']} | `{' '.join(b['lines'])[:78]}` | {rc} | {verdict} |\n")
+        L.append(f"| {label(b)} | `{' '.join(b['lines'])[:74]}` | {rc} | {verdict} |\n")
     L.append("\n## 显式跳过（含原因）\n\n| 块 | 命令 | 原因 |\n|---|---|---|\n")
     for b in skipped:
         first = b["lines"][0] if b["lines"] else b["text"].splitlines()[0]
-        L.append(f"| {b['n']} | `{first[:78]}` | {b['reason'] or '非自动可执行（占位/交互/信息性）'} |\n")
+        L.append(f"| {label(b)} | `{first[:74]}` | {b['reason'] or '非自动可执行（占位/交互/信息性）'} |\n")
     if problems:
         L.append("\n## 失败项\n\n")
         L.extend(f"- ❌ {p}\n" for p in problems)
