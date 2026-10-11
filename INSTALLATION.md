@@ -168,6 +168,10 @@ export MCP_JOBS_DIR="/path/to/custom/jobs"
 
 # Optional: Set custom log level
 export MCP_LOG_LEVEL="DEBUG"  # DEBUG, INFO, WARNING, ERROR
+
+# Optional: wall-clock limit for one background job, in seconds
+# (default 3600; 0 disables the limit)
+export MXFOLD2_JOB_TIMEOUT="3600"
 ```
 
 ### Server Configuration
@@ -175,7 +179,10 @@ export MCP_LOG_LEVEL="DEBUG"  # DEBUG, INFO, WARNING, ERROR
 Edit `src/server.py` to modify:
 
 - **Server name**: Change `mcp = FastMCP("mxfold2")`
-- **Job timeout**: Modify timeout values in job manager
+- **Job timeout**: `JobManager.DEFAULT_TIMEOUT` in `src/jobs/manager.py`
+  (seconds; override per run with the `MXFOLD2_JOB_TIMEOUT` environment variable,
+  `0` disables the limit). The synchronous tools use
+  `_run_script_sync(..., timeout=...)` in `src/server.py`.
 - **Default parameters**: Update DEFAULT_CONFIG in scripts
 
 ## Testing Your Installation

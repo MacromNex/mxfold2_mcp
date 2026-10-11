@@ -22,12 +22,24 @@ class JobStatus(Enum):
 class JobManager:
     """Manages asynchronous job execution."""
 
-    def __init__(self, jobs_dir: Path = None):
+    #: Default wall-clock limit for one background job (seconds); 0 disables it.
+    DEFAULT_TIMEOUT = 3600
+
+    def __init__(self, jobs_dir: Path = None, timeout: int = None):
         root = Path(__file__).parent.parent.parent
         # MCP_JOBS_DIR is documented in README/INSTALLATION; honour it here.
         env_jobs_dir = os.environ.get("MCP_JOBS_DIR")
         self.jobs_dir = jobs_dir or (Path(env_jobs_dir) if env_jobs_dir else root / "jobs")
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
+        # MXFOLD2_JOB_TIMEOUT overrides the default; 0 or negative disables it.
+        if timeout is None:
+            env_timeout = os.environ.get("MXFOLD2_JOB_TIMEOUT")
+            try:
+                timeout = int(env_timeout) if env_timeout is not None else self.DEFAULT_TIMEOUT
+            except ValueError:
+                logger.warning(f"MCP: ignoring invalid MXFOLD2_JOB_TIMEOUT={env_timeout!r}")
+                timeout = self.DEFAULT_TIMEOUT
+        self.timeout = timeout
         self._running_jobs: Dict[str, subprocess.Popen] = {}
 
     def _resolve_interpreter(self) -> str:
@@ -125,6 +137,8 @@ class JobManager:
 
                 # Run script
                 log_file = job_dir / "job.log"
+                limit = self.timeout if self.timeout and self.timeout > 0 else None
+                timed_out = False
                 with open(log_file, 'w') as log:
                     process = subprocess.Popen(
                         cmd,
@@ -133,10 +147,20 @@ class JobManager:
                         cwd=str(Path(script_path).parent.parent)
                     )
                     self._running_jobs[job_id] = process
-                    process.wait()
+                    try:
+                        process.wait(timeout=limit)
+                    except subprocess.TimeoutExpired:
+                        timed_out = True
+                        process.kill()
+                        process.wait()
+                        log.write(f"\n[manager] job exceeded MXFOLD2_JOB_TIMEOUT ({self.timeout}s) and was killed\n")
+                        log.flush()
 
                 # Update status
-                if process.returncode == 0:
+                if timed_out:
+                    metadata["status"] = JobStatus.FAILED.value
+                    metadata["error"] = f"Job timed out after {self.timeout}s"
+                elif process.returncode == 0:
                     metadata["status"] = JobStatus.COMPLETED.value
                 else:
                     metadata["status"] = JobStatus.FAILED.value
