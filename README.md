@@ -615,8 +615,8 @@ python tests/test_tools_functionality.py
 mamba activate ./env
 fastmcp dev inspector src/server.py
 
-# Test with MCP inspector
-npx @anthropic/mcp-inspector src/server.py
+# Or drive the MCP Inspector directly (web UI on 127.0.0.1:6274; add --cli for headless)
+npx @modelcontextprotocol/inspector $(pwd)/env/bin/python $(pwd)/src/server.py
 ```
 
 ### Performance Monitoring
