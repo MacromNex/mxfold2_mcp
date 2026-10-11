@@ -47,6 +47,7 @@ The MXfold2 MCP provides RNA secondary structure prediction capabilities through
 │   ├── thermodynamic_analysis.py       # Thermodynamic analysis
 │   ├── model_training_demo.py          # Training demonstration
 │   ├── cleanup_jobs.py                 # Safe jobs/ cleanup (dry-run default)
+│   ├── readme_audit.py                 # Re-checks README against the code
 │   └── lib/                            # Shared utilities
 ├── examples/
 │   ├── data/               # Demo FASTA files
@@ -630,6 +631,21 @@ tail -f jobs/*/job.log
 
 # Check disk usage
 du -sh jobs/ results/
+```
+
+### README Audit
+
+`scripts/readme_audit.py` re-checks `README.md` against the implementation: tool
+names **and parameter lists** versus `src/server.py`, the Table of Contents,
+referenced paths, and every fenced bash block (each classified as runnable or
+explicitly skipped with a reason).
+
+```bash
+# static checks only (no side effects)
+mamba run -p ./env python scripts/readme_audit.py
+
+# also execute the runnable blocks in a fresh shell and write a checklist
+mamba run -p ./env python scripts/readme_audit.py --run --out reports/readme-checklist.md
 ```
 
 ---
