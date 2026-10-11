@@ -106,6 +106,11 @@ def predict_rna_structure(input_file, model_type="Turner", output_dir=None, gpu=
                 "suggestion": "Check the FASTA file: records must start with '>'",
             }
 
+        # mxfold2 writes <dir>/<id>.bpseq but does not create <dir>; the
+        # documented --output (BPSEQ directory) failed without this (BUG-AY).
+        if output_dir:
+            os.makedirs(output_dir, exist_ok=True)
+
         # Run prediction (conf lets mxfold2 resolve --param relative to it)
         predictor.run(args, conf)
 

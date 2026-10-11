@@ -19,6 +19,7 @@ Note:
 """
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -198,11 +199,30 @@ def train_model(dataset_dir, model_type="MixC", epochs=3, output_dir=None):
             # Simulate training progress
             print(f"\n📈 Training simulation...")
             import time
+            history = []
             for epoch in range(1, epochs + 1):
                 print(f"   Epoch {epoch}/{epochs}: Training... (simulated)")
                 time.sleep(0.5)  # Simulate training time
                 loss = 10.0 - epoch * 1.5  # Simulated loss decrease
+                history.append({"epoch": epoch, "loss": loss})
                 print(f"   Epoch {epoch} Loss: {loss:.3f}")
+
+            # Demo mode never runs mxfold2's trainer, so no model.pth/model.conf is
+            # produced. Write an explicit summary instead of leaving --output as an
+            # empty directory that looks like a saved model (BUG-AZ).
+            if output_dir:
+                summary_path = os.path.join(output_dir, "training_summary.json")
+                with open(summary_path, "w") as f:
+                    json.dump({
+                        "demo_mode": True,
+                        "simulated": True,
+                        "note": "Demo only: no model weights or config were trained or saved.",
+                        "model_type": model_type,
+                        "epochs": epochs,
+                        "dataset": dataset_dir,
+                        "loss_history": history,
+                    }, f, indent=2)
+                print(f"   📝 Demo summary written to: {summary_path}")
 
             return {
                 "status": "success",
