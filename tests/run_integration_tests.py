@@ -64,7 +64,15 @@ class MCPTestRunner:
             tool_count = len(re.findall(r'@mcp\.tool\(\)', content))
             tool_names = re.findall(r'@mcp\.tool\(\)\ndef (\w+)\(', content)
 
-            success = tool_count >= 10  # We expect at least 10 tools
+            # The README advertises an exact set of 11 tools; a ">= 10" threshold
+            # let a tool disappear from the MCP surface unnoticed (BUG-AT).
+            expected = {
+                "get_job_status", "get_job_result", "get_job_log", "cancel_job", "list_jobs",
+                "predict_rna_structure", "analyze_thermodynamics", "run_training_demo",
+                "submit_model_comparison", "submit_batch_structure_prediction",
+                "submit_large_dataset_analysis",
+            }
+            success = set(tool_names) == expected
 
             self.results["tests"]["tool_counting"] = {
                 "status": "passed" if success else "failed",

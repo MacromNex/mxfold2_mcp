@@ -95,10 +95,24 @@ class MockClaudeCodeIntegration:
         # Test 1: Tool Discovery
         print("\\n📚 Test 1: Tool Discovery")
         prompt1 = "What tools are available from the mxfold2 MCP server?"
-        # This would typically be done internally by Claude Code, but we'll simulate
-        print("🤖 Claude: I can see 11 tools available:")
-        for i, tool_name in enumerate(self.tools.keys(), 1):
+        # This would typically be done internally by Claude Code, but we'll simulate.
+        # The list below is built from imports, so it cannot notice a tool that
+        # lost its @mcp.tool() registration (BUG-AT) - compare with the server.
+        import re as _re
+        server_src = (Path(__file__).resolve().parent.parent / "src" / "server.py").read_text()
+        registered = set(_re.findall(r"@mcp\.tool\(\)\ndef (\w+)\(", server_src))
+        print(f"🤖 Claude: I can see {len(registered)} tools available:")
+        for i, tool_name in enumerate(sorted(registered), 1):
             print(f"   {i}. {tool_name}")
+        if registered != set(self.tools) or len(registered) != 11:
+            self.test_results.append({
+                "prompt": "tool discovery: registered set must equal the exercised set",
+                "tool_calls": [],
+                "results": [("tool_discovery", {
+                    "status": "error",
+                    "error": f"registered={sorted(registered)} exercised={sorted(self.tools)}",
+                })],
+            })
 
         # Test 2: Simple sync tool usage
         print("\\n🧬 Test 2: RNA Structure Prediction")
