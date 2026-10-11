@@ -154,6 +154,12 @@ def run_thermodynamic_analysis(
             "status": "error",
             "error": f"GPU {config['gpu']} requested but CUDA is not available on this host",
         }
+    if config["gpu"] >= torch.cuda.device_count():
+        return {
+            "status": "error",
+            "error": (f"GPU {config['gpu']} requested but only "
+                      f"{torch.cuda.device_count()} CUDA device(s) are visible"),
+        }
 
     if config.get("verbose"):
         print(f"MXfold2 Thermodynamic Analysis")

@@ -104,6 +104,12 @@ def run_rna_structure_prediction(
             "status": "error",
             "error": f"GPU {config['gpu']} requested but CUDA is not available on this host",
         }
+    if config["gpu"] >= torch.cuda.device_count():
+        return {
+            "status": "error",
+            "error": (f"GPU {config['gpu']} requested but only "
+                      f"{torch.cuda.device_count()} CUDA device(s) are visible"),
+        }
 
     # Load input sequences
     if config.get("verbose"):
