@@ -653,7 +653,7 @@ explicitly skipped with a reason).
 mamba run -p ./env python scripts/readme_audit.py
 
 # also execute the runnable blocks in a fresh shell and write a checklist
-mamba run -p ./env python scripts/readme_audit.py --run --out reports/readme-checklist.md
+mamba run -p ./env python scripts/readme_audit.py --run --out test_results/readme-checklist.md
 ```
 
 ---
