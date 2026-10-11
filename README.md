@@ -54,6 +54,9 @@ The MXfold2 MCP provides RNA secondary structure prediction capabilities through
 
 ### Prerequisites
 - Conda or Mamba (mamba recommended for faster installation)
+- The examples use `mamba run -p ./env ...` / `mamba run -p ./env_py37 ...`,
+  which work without shell initialisation. If you prefer `mamba activate`, run
+  `eval "$(mamba shell hook --shell bash)"` first, or `mamba shell init` once.
 - Python 3.10+ (for MCP server)
 - Python 3.7+ (for MXfold2 compatibility)
 - Git (for cloning repositories)
@@ -82,7 +85,7 @@ mamba run -p ./env pip install --force-reinstall --no-cache-dir fastmcp
 # Create legacy MXfold2 environment
 mamba create -p ./env_py37 python=3.7 -y
 mamba run -p ./env_py37 pip install torch==1.9.0 torchvision==0.10.0 numpy==1.21.0 tqdm pybind11
-mamba activate ./env_py37 && pip install -e repo/mxfold2
+mamba run -p ./env_py37 pip install -e repo/mxfold2
 ```
 
 ---
@@ -105,17 +108,14 @@ You can use the scripts directly without MCP for local processing.
 #### RNA Structure Prediction
 
 ```bash
-# Activate legacy environment
-mamba activate ./env_py37
-
-# Basic prediction with Turner model
-python scripts/rna_structure_prediction.py \
+# Basic prediction with Turner model (legacy env has mxfold2)
+mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
   --input examples/data/sample_rna.fa \
   --output results/prediction.json \
   --model Turner
 
 # Use neural model with GPU
-python scripts/rna_structure_prediction.py \
+mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
   --input examples/data/sample_rna.fa \
   --output results/mix_prediction.json \
   --model Mix \
@@ -184,11 +184,8 @@ python scripts/model_training_demo.py \
 ### Option 1: Using fastmcp (Recommended)
 
 ```bash
-# Activate main environment
-mamba activate ./env
-
 # Install MCP server for Claude Code
-fastmcp install claude-code src/server.py --name mxfold2
+mamba run -p ./env fastmcp install claude-code src/server.py --name mxfold2
 ```
 
 ### Option 2: Manual Installation for Claude Code
@@ -348,8 +345,7 @@ These tools return a job_id for tracking (> 10 minutes):
 
 **Using Script:**
 ```bash
-mamba activate ./env_py37
-python scripts/rna_structure_prediction.py \
+mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
   --input examples/data/sample_rna.fa \
   --output results/example1/prediction.json \
   --model Turner \
@@ -372,8 +368,7 @@ Use predict_rna_structure to process @examples/data/sample_rna.fa with Turner mo
 
 **Using Script:**
 ```bash
-mamba activate ./env_py37
-python scripts/model_comparison.py \
+mamba run -p ./env_py37 python scripts/model_comparison.py \
   --input examples/data/sample_rna.fa \
   --models Turner,Mix \
   --output results/example2/comparison.csv \
@@ -396,8 +391,7 @@ Submit model comparison for @examples/data/sample_rna.fa comparing Turner and Mi
 
 **Using Script:**
 ```bash
-mamba activate ./env_py37
-python scripts/thermodynamic_analysis.py \
+mamba run -p ./env_py37 python scripts/thermodynamic_analysis.py \
   --input examples/data/sample_rna.fa \
   --output results/example3/analysis.json \
   --detailed \
@@ -499,18 +493,16 @@ mamba create -p ./env_py37 python=3.7 -y
 **Problem:** Import errors in legacy environment
 ```bash
 # Verify MXfold2 installation
-mamba activate ./env_py37
-python -c "import torch, mxfold2; print('Success')"
+mamba run -p ./env_py37 python -c "import torch, mxfold2; print('Success')"
 
 # Reinstall if needed
-pip install -e repo/mxfold2
+mamba run -p ./env_py37 pip install -e repo/mxfold2
 ```
 
 **Problem:** FastMCP import errors
 ```bash
 # Reinstall fastmcp in main environment
-mamba activate ./env
-pip install --force-reinstall --no-cache-dir fastmcp
+mamba run -p ./env pip install --force-reinstall --no-cache-dir fastmcp
 ```
 
 ### MCP Issues
@@ -528,8 +520,7 @@ claude mcp add mxfold2 -- $(pwd)/env/bin/python $(pwd)/src/server.py
 **Problem:** Tools not working
 ```bash
 # Test server directly
-mamba activate ./env
-python -c "
+mamba run -p ./env python -c "
 import asyncio
 from src.server import mcp
 print(sorted(t.name for t in asyncio.run(mcp.list_tools())))
@@ -547,12 +538,10 @@ which python  # Should point to ./env/bin/python for MCP server
 **Problem:** MXfold2 not found
 ```bash
 # Check MXfold2 installation in legacy environment
-mamba activate ./env_py37
-python -c "import mxfold2; print(mxfold2.__file__)"
+mamba run -p ./env_py37 python -c "import mxfold2; print(mxfold2.__file__)"
 
 # Install if missing
-cd repo/mxfold2
-pip install -e .
+mamba run -p ./env_py37 pip install -e repo/mxfold2
 ```
 
 **Problem:** Model files not found
@@ -597,26 +586,22 @@ python scripts/cleanup_jobs.py --days 7 --archive --delete --apply
 ### Running Tests
 
 ```bash
-# Activate main environment
-mamba activate ./env
-
 # Run the integration suite (writes JSON into test_results/)
-python tests/run_integration_tests.py
+mamba run -p ./env python tests/run_integration_tests.py
 
 # Run the remaining test scripts
-python tests/test_mcp_server.py
-python tests/test_tools_functionality.py
-python tests/test_deployment_readiness.py
-python tests/final_validation_checklist.py
-python tests/test_claude_integration.py
+mamba run -p ./env python tests/test_mcp_server.py
+mamba run -p ./env python tests/test_tools_functionality.py
+mamba run -p ./env python tests/test_deployment_readiness.py
+mamba run -p ./env python tests/final_validation_checklist.py
+mamba run -p ./env python tests/test_claude_integration.py
 ```
 
 ### Starting Dev Server
 
 ```bash
 # Run MCP server in dev mode
-mamba activate ./env
-fastmcp dev inspector src/server.py
+mamba run -p ./env fastmcp dev inspector src/server.py
 
 # Or drive the MCP Inspector directly (web UI on 127.0.0.1:6274; add --cli for headless)
 npx @modelcontextprotocol/inspector $(pwd)/env/bin/python $(pwd)/src/server.py
