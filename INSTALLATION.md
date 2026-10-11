@@ -225,17 +225,12 @@ Use these prompts in your MCP client:
 For full functionality, install the actual MXfold2 package:
 
 ```bash
-# Activate the MCP environment
-source env/bin/activate
-
-# Clone and install MXfold2
+# Clone and install MXfold2 into the legacy Python 3.7 environment
 git clone https://github.com/mxfold/mxfold2.git repo/mxfold2
-cd repo/mxfold2
-pip install -e .
-cd ../..
+mamba run -p ./env_py37 pip install -e repo/mxfold2
 
 # Test installation
-python -c "import mxfold2; print('MXfold2 installed successfully')"
+mamba run -p ./env_py37 python -c "import mxfold2; print('MXfold2 installed successfully')"
 ```
 
 ## Uninstalling
