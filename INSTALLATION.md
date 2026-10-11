@@ -60,12 +60,13 @@ Expected response: List of 11 tools including job management and RNA analysis to
 
 ### For Claude Code
 
-#### Method 1: Automatic Registration
+#### Method 1: Automatic Registration (fastmcp)
 
 ```bash
 cd /path/to/mxfold2_mcp
-chmod +x install_claude_code.sh  # If you have the script
-./install_claude_code.sh
+# --with loguru is required: the server imports loguru at runtime and the
+# uv-based launcher fastmcp generates only bundles fastmcp by default.
+mamba run -p ./env fastmcp install claude-code src/server.py --name mxfold2 --with loguru
 ```
 
 #### Method 2: Manual Registration
