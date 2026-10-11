@@ -41,6 +41,9 @@ class JobManager:
                 timeout = self.DEFAULT_TIMEOUT
         self.timeout = timeout
         self._running_jobs: Dict[str, subprocess.Popen] = {}
+        # Serialises read-modify-write of job metadata (worker terminal state vs
+        # cancel_job); without it the two could interleave and lose a cancel.
+        self._meta_lock = threading.RLock()
 
     def _resolve_interpreter(self) -> str:
         """Pick the Python interpreter used to run job scripts.
@@ -156,8 +159,15 @@ class JobManager:
                         log.write(f"\n[manager] job exceeded MXFOLD2_JOB_TIMEOUT ({self.timeout}s) and was killed\n")
                         log.flush()
 
-                # Update status
-                if timed_out:
+                # Update status - but never clobber a cancellation that landed
+                # while the process was being killed (BUG-AU: previously the
+                # worker overwrote CANCELLED with FAILED, 25/25 in a stress run).
+                with self._meta_lock:
+                    latest = self._load_metadata(job_id) or {}
+                if latest.get("status") == JobStatus.CANCELLED.value:
+                    metadata["status"] = JobStatus.CANCELLED.value
+                    metadata["error"] = None
+                elif timed_out:
                     metadata["status"] = JobStatus.FAILED.value
                     metadata["error"] = f"Job timed out after {self.timeout}s"
                 elif process.returncode == 0:
@@ -173,7 +183,12 @@ class JobManager:
 
             finally:
                 metadata["completed_at"] = datetime.now().isoformat()
-                self._save_metadata(job_id, metadata)
+                with self._meta_lock:
+                    latest = self._load_metadata(job_id) or {}
+                    if latest.get("status") == JobStatus.CANCELLED.value:
+                        metadata["status"] = JobStatus.CANCELLED.value
+                        metadata["error"] = None
+                    self._save_metadata(job_id, metadata)
                 self._running_jobs.pop(job_id, None)
 
         thread = threading.Thread(target=run_job, daemon=True)
@@ -253,16 +268,16 @@ class JobManager:
         }
 
     def cancel_job(self, job_id: str) -> Dict[str, Any]:
-        """Cancel a running job."""
-        if job_id in self._running_jobs:
+        """Cancel a running job (durably - the worker must not overwrite it)."""
+        with self._meta_lock:
+            if job_id not in self._running_jobs:
+                return {"status": "error", "error": f"Job {job_id} not running"}
             self._running_jobs[job_id].terminate()
-            metadata = self._load_metadata(job_id)
+            metadata = self._load_metadata(job_id) or {"job_id": job_id}
             metadata["status"] = JobStatus.CANCELLED.value
             metadata["completed_at"] = datetime.now().isoformat()
             self._save_metadata(job_id, metadata)
-            return {"status": "success", "message": f"Job {job_id} cancelled"}
-
-        return {"status": "error", "error": f"Job {job_id} not running"}
+        return {"status": "success", "message": f"Job {job_id} cancelled"}
 
     def list_jobs(self, status: Optional[str] = None) -> Dict[str, Any]:
         """List all jobs, optionally filtered by status."""
@@ -290,7 +305,11 @@ class JobManager:
         """
         meta_file = self.jobs_dir / job_id / "metadata.json"
         meta_file.parent.mkdir(parents=True, exist_ok=True)
-        tmp_file = meta_file.with_name(meta_file.name + ".tmp")
+        # Unique per writer: cancel_job and the worker both write this file, and
+        # a shared "<name>.tmp" made os.replace() fail with FileNotFoundError
+        # when two writers raced (BUG-AV).
+        tmp_file = meta_file.with_name(
+            f"{meta_file.name}.{os.getpid()}.{threading.get_ident()}.tmp")
         with open(tmp_file, 'w') as f:
             json.dump(metadata, f, indent=2)
             f.flush()
