@@ -37,7 +37,7 @@ mamba run -p ./env_py37 python scripts/thermodynamic_analysis.py --input example
 mamba run -p ./env_py37 python scripts/model_training_demo.py --output results/training --epochs 3
 
 # With custom config
-python scripts/rna_structure_prediction.py --input FILE --output FILE --config configs/custom.json
+mamba run -p ./env_py37 python scripts/rna_structure_prediction.py --input FILE --output FILE --config configs/custom.json
 ```
 
 ## Shared Library
@@ -99,15 +99,19 @@ Scripts implement graceful error handling:
 
 ## Testing
 
-All scripts have been tested with example data:
-- ✅ `rna_structure_prediction.py`: Works with Turner model
-- ⚠️ `model_comparison.py`: Minor timing display bug (functional)
-- ⚠️ `thermodynamic_analysis.py`: Turner model outputs all-unpaired (known issue from Step 4)
-- ✅ `model_training_demo.py`: Demo mode works perfectly
+All scripts have been re-verified against the shipped example data:
+- ✅ `rna_structure_prediction.py`: Works with Turner / Mix / MixC / Zuker* models
+- ✅ `model_comparison.py`: Compares models; exits non-zero when every model fails
+- ✅ `thermodynamic_analysis.py`: Turner 2004 parameters produce real base pairs / MFE
+- ✅ `model_training_demo.py`: Demo mode works (simulated training, clearly labelled)
+
+Behaviour worth knowing: `--output x.bpseq` writes a single sequence, so a
+multi-sequence input is rejected with an explanation instead of silently writing
+only the first sequence. Use `--output x.json` for multi-sequence runs.
 
 ## Notes
 
 - **Environment**: Scripts require `env_py37` environment with MXfold2 installed
 - **Performance**: All scripts run efficiently on CPU
-- **Output Formats**: JSON (default), CSV (comparison), BPSEQ (structures)
+- **Output Formats**: JSON (default, multi-sequence), CSV (comparison), BPSEQ (single sequence only)
 - **GPU Support**: Available but defaults to CPU for compatibility

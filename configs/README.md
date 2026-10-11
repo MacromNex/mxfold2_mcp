@@ -16,7 +16,7 @@ This directory contains JSON configuration files for all MCP scripts.
 
 ### Command Line
 ```bash
-python scripts/SCRIPT_NAME.py --config configs/CONFIG_FILE.json
+mamba run -p ./env_py37 python scripts/SCRIPT_NAME.py --config configs/CONFIG_FILE.json
 ```
 
 ### Programmatic
@@ -93,7 +93,7 @@ result = run_rna_structure_prediction('input.fa', config=config)
 CLI arguments always override config file values:
 ```bash
 # Config specifies model: "Turner", but CLI overrides to "Mix"
-python scripts/rna_structure_prediction.py --config config.json --model Mix
+mamba run -p ./env_py37 python scripts/rna_structure_prediction.py --config config.json --model Mix
 ```
 
 ## Validation

@@ -55,6 +55,8 @@ SKIP_RULES = [
     (r"mkdir -p /custom", "占位路径（会创建 /custom）"),
     (r"^\s*ps -ef", "信息查询"),
     (r"^\s*ls -", "信息查询"),
+    (r"SCRIPT_NAME|CONFIG_FILE|--input FILE|configs/custom\.json|--config config\.json",
+     "占位符示例（FILE/SCRIPT_NAME/CONFIG_FILE）"),
     (r"--gpu\s+\d+", "需要 CUDA 设备（本机无 GPU；见 INSTALLATION §Troubleshooting-6）"),
     (r"readme_audit\.py.*--run", "自引用：审计自身（其中 --run 会递归）"),
 ]
@@ -129,6 +131,28 @@ def check_tools():
     return names, documented, problems
 
 
+def check_bare_commands():
+    """Shipped docs must not put bare `python`/`pip` in a fenced bash block.
+
+    A fresh shell has no `python` on PATH (and `pip` would target the system
+    interpreter); the docs consistently use `mamba run -p ./env[X] ...`.
+    """
+    problems = []
+    for rel in DOCS:
+        path = ROOT / rel
+        if not path.exists():
+            continue
+        for n, block in enumerate(BLOCK_RE.findall(path.read_text(encoding="utf-8")), 1):
+            for line in block.splitlines():
+                cmd = line.strip()
+                if not cmd or cmd.startswith("#"):
+                    continue
+                if re.match(r"^(python|pip)\s", cmd):
+                    problems.append(
+                        f"{rel} block {n}: bare `{cmd.split()[0]}` - use mamba run -p ./env[X] ...")
+    return problems
+
+
 def check_toc():
     text = readme_text()
     h2 = [h for h in re.findall(r"^## (.+)$", text, re.M) if h != "Table of Contents"]
@@ -195,7 +219,7 @@ def logical_lines(block: str):
     return out
 
 
-DOCS = ("README.md", "INSTALLATION.md")
+DOCS = ("README.md", "INSTALLATION.md", "scripts/README.md", "configs/README.md")
 
 
 def classify_blocks(path: Path = None):
@@ -207,7 +231,7 @@ def classify_blocks(path: Path = None):
         runnable = bool(lines) and reason is None and all(
             any(re.search(r, ln) for r in RUN_RULES) for ln in lines
         )
-        blocks.append({"n": n, "doc": (path or README).name, "text": b.strip(),
+        blocks.append({"n": n, "doc": str((path or README).relative_to(ROOT)), "text": b.strip(),
                        "lines": lines, "runnable": runnable, "reason": reason})
     return blocks
 
@@ -228,6 +252,7 @@ def main() -> int:
     actual_scripts, listed_scripts, bad_scripts = check_scripts_table()
     problems += [f"scripts table lists unknown file: {s}" for s in bad_scripts]
     problems += check_script_params()
+    problems += check_bare_commands()
 
     per_doc = {}
     for doc in DOCS:
