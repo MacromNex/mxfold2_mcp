@@ -11,6 +11,11 @@ Usage:
 
 Example:
     python examples/use_case_4_model_training.py --dataset examples/data/training --model MixC --epochs 5
+
+Note:
+    If --dataset does not exist the script generates a small demo dataset there,
+    plus a trained-model folder under examples/models/trained. Both paths are
+    git-ignored; this is a demonstration, not a real training run.
 """
 
 import argparse
