@@ -126,8 +126,14 @@ def run_model_comparison(
         print(f"Models: {', '.join(models)}")
         print("=" * 60)
 
-    # Load sequences once
+    # Load sequences once (an empty/header-less FASTA is an error, not a green
+    # "Compared N/N models" with 0 sequences - BUG-AK).
     test_dataset = FastaDataset(str(input_file))
+    if len(test_dataset) == 0:
+        return {
+            "status": "error",
+            "error": f"No sequences found in input file: {input_file}",
+        }
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False)
 
     results = []

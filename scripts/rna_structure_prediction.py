@@ -111,6 +111,14 @@ def run_rna_structure_prediction(
                       f"{torch.cuda.device_count()} CUDA device(s) are visible"),
         }
 
+    # An empty or header-less FASTA yields zero sequences; report that as an
+    # error instead of a green "Processed 0 sequences" (BUG-AK).
+    if len(FastaDataset(str(input_file))) == 0:
+        return {
+            "status": "error",
+            "error": f"No sequences found in input file: {input_file}",
+        }
+
     # Load input sequences
     if config.get("verbose"):
         print(f"MXfold2 RNA Secondary Structure Prediction")
@@ -238,7 +246,16 @@ def run_rna_structure_prediction(
         if str(output_path).endswith('.json'):
             save_json({"predictions": predictions, "metadata": file_metadata}, output_path)
         elif str(output_path).endswith('.bpseq'):
-            # Save first sequence as BPSEQ (for single sequence files)
+            # BPSEQ holds a single sequence. Writing only the first prediction of
+            # a multi-sequence run silently dropped the others (BUG-AL), so
+            # refuse and point at JSON (or a one-sequence input) instead.
+            if len(predictions) > 1:
+                return {
+                    "status": "error",
+                    "error": (f"{len(predictions)} sequences were predicted but a single .bpseq file "
+                              f"can hold only one; use --output <file>.json, or run one sequence "
+                              f"per file (e.g. split the FASTA)"),
+                }
             if predictions:
                 pred = predictions[0]
                 save_bpseq(pred["sequence"], pred["structure"], pred["sequence_id"], output_path)
