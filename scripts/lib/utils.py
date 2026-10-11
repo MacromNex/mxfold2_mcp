@@ -42,30 +42,83 @@ def find_pretrained_params() -> Path:
     return candidates[0]
 
 
-def load_pretrained_into(model, verbose: bool = True, indent: str = "") -> Dict[str, Any]:
-    """Load mxfold2's bundled TrainSetAB.pth into ``model`` if it is compatible.
+def find_pretrained_conf() -> Path:
+    """Locate mxfold2's bundled TrainSetAB.conf (sibling of TrainSetAB.pth)."""
+    return find_pretrained_params().with_suffix(".conf")
 
-    Returns {"loaded": bool, "message": str}. The neural models are built with
-    the script's own defaults; if those do not match the checkpoint the load is
-    skipped explicitly instead of raising (BUG-D).
+
+def prepare_pretrained(requested_model: str, args, conf_path: Path = None) -> Dict[str, Any]:
+    """Load mxfold2's official architecture for `requested_model` onto `args`.
+
+    mxfold2 ships TrainSetAB.conf, which fixes the network hyper-parameters
+    (num_filters, filter_size, ...), the model type and the checkpoint name.
+    Building the net from the scripts' own defaults (num_filters=None -> 96)
+    produces a different architecture, so the checkpoint cannot be loaded
+    (this was BUG-D). The conf is parsed with mxfold2's own argument parser, so
+    every option keeps mxfold2's semantics (repeatable --num-filters, etc.).
+
+    Returns a dict describing what happened; `applied` is True only when the
+    bundled checkpoint targets `requested_model` (it is trained for 'MixC').
+    """
+    conf = Path(conf_path) if conf_path else find_pretrained_conf()
+    if not conf.exists():
+        return {"applied": False, "message": f"bundled pretrained config not found (looked for {conf})"}
+
+    from argparse import ArgumentParser
+    from mxfold2.predict import Predict
+
+    parser = ArgumentParser(fromfile_prefix_chars="@" )
+    sub = parser.add_subparsers()
+    Predict.add_args(sub)
+    ns = parser.parse_args(["predict", "@" + str(conf), str(getattr(args, "input", "input.fa"))])
+
+    if ns.model != requested_model:
+        return {
+            "applied": False, "conf": conf, "conf_model": ns.model,
+            "message": (f"bundled pretrained parameters ({conf.name}) target model "
+                        f"'{ns.model}', not '{requested_model}'; prediction runs with "
+                        f"untrained weights"),
+        }
+
+    for key, value in vars(ns).items():
+        if key in ("input", "gpu", "seed", "model", "verbose"):
+            continue
+        setattr(args, key, value)
+    return {
+        "applied": True, "conf": conf, "conf_model": ns.model, "param": ns.param,
+        "message": f"architecture loaded from {conf.name} (model {ns.model})",
+    }
+
+
+def load_pretrained_for(model, args, info: Dict[str, Any] = None, indent: str = "") -> Dict[str, Any]:
+    """Load the checkpoint named by TrainSetAB.conf into `model` (BUG-D).
+
+    Mirrors mxfold2's own Predict.run(): the --param value is resolved relative
+    to the conf file when it is not an existing path.
     """
     import torch
-    path = find_pretrained_params()
-    if not path.exists():
-        return {"loaded": False, "message": f"{indent}Pre-trained parameters not found (looked for {path})"}
-    state = torch.load(path, map_location="cpu")
+
+    if not info or not info.get("applied"):
+        return {"loaded": False,
+                "message": indent + (info or {}).get("message", "no bundled pretrained parameters")}
+
+    conf = info["conf"]
+    raw = str(getattr(args, "param", "") or "")
+    candidates = [Path(raw)] if Path(raw).is_absolute() else [Path(raw), conf.parent / raw]
+    target = next((c for c in candidates if c.exists()), None)
+    if target is None:
+        return {"loaded": False, "message": f"{indent}pretrained parameter file not found ({raw})"}
+
+    state = torch.load(target, map_location="cpu")
     if isinstance(state, dict) and "model_state_dict" in state:
         state = state["model_state_dict"]
-    model_sd = model.state_dict()
-    mismatched = [k for k, v in state.items()
-                  if k in model_sd and tuple(model_sd[k].shape) != tuple(v.shape)]
-    if mismatched:
-        return {"loaded": False, "message": (
-            f"{indent}Pre-trained parameters are incompatible with the current model "
-            f"configuration ({len(mismatched)} tensor shape mismatch(es)); skipped load. "
-            f"Checkpoint: {path}")}
-    model.load_state_dict(state, strict=False)
-    return {"loaded": True, "message": f"{indent}Loaded pre-trained parameters from {path}"}
+    try:
+        model.load_state_dict(state)
+    except Exception as e:
+        first = (str(e).splitlines() or [e.__class__.__name__])[0]
+        return {"loaded": False,
+                "message": f"{indent}pretrained weights did not match the model: {first}"}
+    return {"loaded": True, "message": f"{indent}Loaded pre-trained parameters from {target}"}
 
 
 def check_mxfold2_available() -> Dict[str, Any]:

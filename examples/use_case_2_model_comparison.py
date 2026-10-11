@@ -95,29 +95,23 @@ def run_model_comparison(input_file, models, output_file=None):
                 predictor = Predict()
                 predictor.test_loader = test_loader
 
+                # Neural models: architecture + checkpoint from TrainSetAB.conf (BUG-D).
+                pretrained = None
+                if model_name != "Turner":
+                    import sys as _sys
+                    from pathlib import Path as _Path
+                    _sys.path.append(str(_Path(__file__).resolve().parent.parent / "scripts"))
+                    from lib.utils import prepare_pretrained
+                    pretrained = prepare_pretrained(model_name, args)
+
                 # Build model
                 model, config = predictor.build_model(args)
                 predictor.model = model
 
-                # Load default parameters if needed
-                if args.param == '' and model_name != 'Turner':
-                    # For neural models, try to load default parameters
-                    try:
-                        import sys as _sys
-                        from pathlib import Path as _Path
-                        _sys.path.append(str(_Path(__file__).resolve().parent.parent / "scripts"))
-                        from lib.utils import find_pretrained_params
-                        param_path = find_pretrained_params()
-                        if param_path.exists():
-                            p = torch.load(param_path, map_location='cpu')
-                            if isinstance(p, dict) and 'model_state_dict' in p:
-                                p = p['model_state_dict']
-                            model.load_state_dict(p, strict=False)
-                            print(f"  ✓ Loaded pre-trained parameters from {param_path}")
-                        else:
-                            print(f"  ⚠ Pre-trained parameters not found (looked for {param_path})")
-                    except Exception as e:
-                        print(f"  ⚠ Could not load pre-trained parameters: {e}")
+                if model_name != "Turner":
+                    from lib.utils import load_pretrained_for
+                    info = load_pretrained_for(model, args, pretrained, indent="  ")
+                    print(("  ✓ " if info["loaded"] else "  ⚠ ") + info["message"].strip())
 
                 # Predict structures (capture output)
                 seq_count = 0

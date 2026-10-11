@@ -75,14 +75,29 @@ def predict_rna_structure(input_file, model_type="Turner", output_dir=None, gpu=
         args = Args()
         predictor = Predict()
 
+        # Neural models: mxfold2's bundled TrainSetAB.conf defines both the
+        # architecture and the checkpoint, so use it (BUG-D).
+        conf = None
+        if model_type != "Turner":
+            import sys as _sys
+            from pathlib import Path as _Path
+            _sys.path.append(str(_Path(__file__).resolve().parent.parent / "scripts"))
+            from lib.utils import prepare_pretrained
+            info = prepare_pretrained(model_type, args)
+            if info.get("applied"):
+                conf = info["conf"]
+                print(f"✓ {info['message']}")
+            else:
+                print(f"⚠ {info.get('message')}")
+
         print(f"MXfold2 RNA Secondary Structure Prediction")
         print(f"Input: {input_file}")
         print(f"Model: {model_type}")
         print(f"Device: {'GPU' if gpu >= 0 else 'CPU'}")
         print("-" * 50)
 
-        # Run prediction
-        predictor.run(args)
+        # Run prediction (conf lets mxfold2 resolve --param relative to it)
+        predictor.run(args, conf)
 
         return {
             "status": "success",

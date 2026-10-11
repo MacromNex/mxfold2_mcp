@@ -138,15 +138,26 @@ def run_model_comparison(
                 predictor = Predict()
                 predictor.test_loader = test_loader
 
+                # Neural models: architecture + checkpoint come from the bundled
+                # TrainSetAB.conf (BUG-D).
+                pretrained = None
+                if model_name != "Turner":
+                    try:
+                        from lib.utils import prepare_pretrained
+                        pretrained = prepare_pretrained(model_name, args)
+                        if config.get("verbose") and pretrained.get("applied"):
+                            print(f"  ✓ {pretrained['message']}")
+                    except Exception as e:
+                        pretrained = {"applied": False, "message": f"could not read bundled config: {e}"}
+
                 # Build model
                 model, model_config = predictor.build_model(args)
                 predictor.model = model
 
-                # Load pre-trained parameters if available
-                if model_name != "Turner" and args.param == "":
+                if model_name != "Turner":
                     try:
-                        from lib.utils import load_pretrained_into
-                        info = load_pretrained_into(model, indent="  ")
+                        from lib.utils import load_pretrained_for
+                        info = load_pretrained_for(model, args, pretrained, indent="  ")
                         if config.get("verbose"):
                             print(("  ✓ " if info["loaded"] else "  ⚠ ") + info["message"].strip())
                     except Exception as e:

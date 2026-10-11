@@ -125,16 +125,27 @@ def run_rna_structure_prediction(
             test_dataset = FastaDataset(str(input_file))
             test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False)
 
+            # Neural models: take the architecture (and the checkpoint) from
+            # mxfold2's bundled TrainSetAB.conf so the trained weights match (BUG-D).
+            pretrained = None
+            if config["model"] != "Turner":
+                try:
+                    from lib.utils import prepare_pretrained
+                    pretrained = prepare_pretrained(config["model"], args)
+                    if config.get("verbose") and pretrained.get("applied"):
+                        print(f"✓ {pretrained['message']}")
+                except Exception as e:
+                    pretrained = {"applied": False, "message": f"could not read bundled config: {e}"}
+
             # Build model
             model, model_config = predictor.build_model(args)
             predictor.model = model
             predictor.test_loader = test_loader
 
-            # Load pre-trained parameters if available
-            if config["model"] != "Turner" and args.param == "":
+            if config["model"] != "Turner":
                 try:
-                    from lib.utils import load_pretrained_into
-                    info = load_pretrained_into(model)
+                    from lib.utils import load_pretrained_for
+                    info = load_pretrained_for(model, args, pretrained)
                     if config.get("verbose"):
                         print(("✓ " if info["loaded"] else "⚠ ") + info["message"].strip())
                 except Exception as e:
