@@ -636,7 +636,12 @@ du -sh jobs/ results/
 
 ## License
 
-This project builds upon the MXfold2 software. Please refer to the original license terms.
+This repository is a wrapper around [MXfold2](https://github.com/mxfold/mxfold2), which is
+distributed under the MIT License (Copyright (c) 2019 satoken). The upstream license text is
+available at <https://github.com/mxfold/mxfold2/blob/master/LICENSE>.
+
+No separate `LICENSE` file is bundled with this wrapper, so keep the upstream attribution and
+license terms if you redistribute it.
 
 ## Credits
 
