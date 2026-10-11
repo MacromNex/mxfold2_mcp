@@ -35,7 +35,9 @@ The MXfold2 MCP provides RNA secondary structure prediction capabilities through
 ./
 ├── README.md               # This file
 ├── INSTALLATION.md         # Detailed installation / troubleshooting guide
-├── quick_setup.sh          # Creates env/ and env_py37/
+├── quick_setup.sh          # Creates env/ and env_py37/ from the pinned requirements
+├── requirements.txt        # Pinned deps for ./env
+├── requirements-legacy.txt # Pinned deps for ./env_py37 (torch 1.9 / py3.7)
 ├── env/                    # Main conda environment (Python 3.10)
 ├── env_py37/               # Legacy environment for MXfold2 (Python 3.7)
 ├── src/
@@ -90,12 +92,11 @@ If you prefer manual installation:
 ```bash
 # Create main MCP environment
 mamba create -p ./env python=3.10 pip -y
-mamba run -p ./env pip install loguru click pandas numpy tqdm
-mamba run -p ./env pip install --force-reinstall --no-cache-dir fastmcp
+mamba run -p ./env pip install -r requirements.txt
 
 # Create legacy MXfold2 environment
 mamba create -p ./env_py37 python=3.7 -y
-mamba run -p ./env_py37 pip install torch==1.9.0 torchvision==0.10.0 numpy==1.21.0 tqdm pybind11
+mamba run -p ./env_py37 pip install -r requirements-legacy.txt
 mamba run -p ./env_py37 pip install -e repo/mxfold2
 ```
 
@@ -524,8 +525,8 @@ mamba run -p ./env_py37 pip install -e repo/mxfold2
 
 **Problem:** FastMCP import errors
 ```bash
-# Reinstall fastmcp in main environment
-mamba run -p ./env pip install --force-reinstall --no-cache-dir fastmcp
+# Reinstall fastmcp in main environment (pinned; see requirements.txt)
+mamba run -p ./env pip install --force-reinstall --no-cache-dir fastmcp==4.1.0
 ```
 
 ### MCP Issues

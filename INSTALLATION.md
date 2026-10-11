@@ -269,7 +269,7 @@ rm -rf /path/to/mxfold2_mcp
 
 ```bash
 # Install fastmcp in the environment
-./env/bin/pip install fastmcp loguru
+./env/bin/pip install -r requirements.txt   # pinned (fastmcp 4.1.0, loguru 0.7.3)
 ```
 
 #### 2. "Permission denied" errors

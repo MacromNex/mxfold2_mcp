@@ -12,17 +12,16 @@ echo "Setting up MXfold2 MCP..."
 (command -v conda >/dev/null 2>&1 && conda create -p ./env python=3.10 pip -y) || \
 (echo "Warning: Neither mamba nor conda found, creating venv instead" && python3 -m venv ./env)
 
-# Install main environment dependencies
-./env/bin/pip install loguru click pandas numpy tqdm
-./env/bin/pip install --force-reinstall --no-cache-dir fastmcp
+# Install main environment dependencies (pinned in requirements.txt)
+./env/bin/pip install -r requirements.txt
 
 # Create Python 3.7 environment for MXfold2
 (command -v mamba >/dev/null 2>&1 && mamba env create -p ./env_py37 python=3.7 -y) || \
 (command -v conda >/dev/null 2>&1 && conda env create -p ./env_py37 python=3.7 -y) || \
 (echo "Warning: Neither mamba nor conda found, creating venv for py37 instead" && python3.7 -m venv ./env_py37)
 
-# Install Python 3.7 environment dependencies
-./env_py37/bin/pip install torch==1.9.0 torchvision==0.10.0 numpy==1.21.0 tqdm pybind11
+# Install Python 3.7 environment dependencies (pinned in requirements-legacy.txt)
+./env_py37/bin/pip install -r requirements-legacy.txt
 
 # Install MXfold2 package
 if [ -d repo/mxfold2 ]; then
