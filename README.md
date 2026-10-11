@@ -11,7 +11,12 @@
 - [Using with Gemini CLI](#using-with-gemini-cli)
 - [Available Tools](#available-tools)
 - [Examples](#examples)
+- [Demo Data](#demo-data)
+- [Configuration Files](#configuration-files)
 - [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [License](#license)
+- [Credits](#credits)
 
 ## Overview
 
@@ -29,6 +34,8 @@ The MXfold2 MCP provides RNA secondary structure prediction capabilities through
 ```
 ./
 ├── README.md               # This file
+├── INSTALLATION.md         # Detailed installation / troubleshooting guide
+├── quick_setup.sh          # Creates env/ and env_py37/
 ├── env/                    # Main conda environment (Python 3.10)
 ├── env_py37/               # Legacy environment for MXfold2 (Python 3.7)
 ├── src/
@@ -39,11 +46,14 @@ The MXfold2 MCP provides RNA secondary structure prediction capabilities through
 │   ├── model_comparison.py             # Compare multiple models
 │   ├── thermodynamic_analysis.py       # Thermodynamic analysis
 │   ├── model_training_demo.py          # Training demonstration
+│   ├── cleanup_jobs.py                 # Safe jobs/ cleanup (dry-run default)
 │   └── lib/                            # Shared utilities
 ├── examples/
 │   ├── data/               # Demo FASTA files
 │   └── models/             # Pre-trained model files
 ├── configs/                # Configuration files
+├── tests/                  # Test suite (writes reports into test_results/)
+├── test_results/           # Generated test reports (git-ignored)
 ├── repo/                   # Original MXfold2 repository
 └── reports/                # Documentation and test reports
 ```
