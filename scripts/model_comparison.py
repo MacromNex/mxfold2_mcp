@@ -107,6 +107,13 @@ def run_model_comparison(
             "error": f"Failed to import MXfold2 components: {e}"
         }
 
+    # --gpu must not silently degrade to CPU (BUG-AB): fail loudly instead.
+    if config["gpu"] >= 0 and not torch.cuda.is_available():
+        return {
+            "status": "error",
+            "error": f"GPU {config['gpu']} requested but CUDA is not available on this host",
+        }
+
     if config.get("verbose"):
         print(f"MXfold2 Model Comparison")
         print(f"Input: {input_file}")
@@ -152,6 +159,8 @@ def run_model_comparison(
 
                 # Build model
                 model, model_config = predictor.build_model(args)
+                if config["gpu"] >= 0:
+                    model = model.to(f"cuda:{config['gpu']}")
                 predictor.model = model
 
                 if model_name != "Turner":

@@ -114,7 +114,8 @@ mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
   --output results/prediction.json \
   --model Turner
 
-# Use neural model with GPU
+# Use neural model on GPU 0 (requires a CUDA device; on a CPU-only host this
+# exits non-zero rather than silently falling back to CPU)
 mamba run -p ./env_py37 python scripts/rna_structure_prediction.py \
   --input examples/data/sample_rna.fa \
   --output results/mix_prediction.json \
