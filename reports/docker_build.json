@@ -1,0 +1,21 @@
+{
+  "mcp_name": "mxfold2_mcp",
+  "image": "mxfold2_mcp:latest",
+  "image_size": "2.2GB (496MB content)",
+  "gpu": false,
+  "docker_args": [],
+  "docker_volumes": [],
+  "weights_baked": ["mxfold2/models/TrainSetAB.pth + TrainSetAB.conf (shipped in the mxfold2 package @51b21367)"],
+  "smoke_test": {"initialize": "pass", "tools_list": 11,
+                 "sync_call": {"tool": "predict_rna_structure", "result": "pass",
+                               "evidence": "Turner: DS4440 -> (((((((........(((((..((((.....))))...)))))..(((((......))))).(((((.......)))))))))))). score 29.8; in-image `mxfold2 predict` reproduces the upstream README result for DS4440 (24.8)"},
+                 "async_job": {"tool": "submit_batch_structure_prediction", "result": "pass"}},
+  "known_issues": [
+    "Neural models (Mix, MixC, Zuker, ...) run with UNTRAINED weights in the MCP tools: scripts/rna_structure_prediction.py:136 (and scripts/model_comparison.py:148) do `from mxfold2 import default_conf`, which does not exist (ImportError swallowed by a bare except), so TrainSetAB.pth is never loaded. Evidence: MCP MixC gives DS4440 score 34.7 with a different structure, while the in-image upstream CLI `mxfold2 predict` (TrainSetAB) gives the published (24.8) structure. The Turner model is unaffected.",
+    "Local env split: server env/ (py3.10) has no torch/mxfold2, so the in-process tools fail locally; mxfold2 lived only in env_py37 (torch 1.9). The image uses one py3.10 env with torch 1.13.1 (CPU) and numpy<2 to satisfy mxfold2's torch<2 pin.",
+    "gpu>=0 is not supported in the image (CPU torch build); all tools default to gpu=-1.",
+    "submit_batch_structure_prediction only processes input_files[0] (src/server.py:323-333, by design comment); passing output_dir sends --output twice (manager appends its own --output).",
+    "Server prints to stdout when verbose=true (non-JSON lines); MCP clients tolerate it."
+  ],
+  "status": "success"
+}
